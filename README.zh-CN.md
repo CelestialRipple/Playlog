@@ -8,29 +8,50 @@
   <a href="https://plog.hiripple.com/">在线演示</a> ·
   <a href="#部署到-cloudflare">部署到 Cloudflare</a> ·
   <a href="#本机运行">本机运行</a> ·
+  <a href="#docker-compose">Docker</a> ·
   <a href="README.md">English</a>
+</p>
+
+Playlog 把你在 Steam、Nintendo Switch、PlayStation、Xbox 和 Epic 玩过的游戏摆上同一个架子。拿起一张卡带、光盘或卡片，就能查看上次游玩的日期、累计时长和解锁的成就。
+
+<a href="https://plog.hiripple.com/#games">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="public/lounge.webp">
+    <img src="https://772123.xyz/newblog/playlog-library-d763ae2999a342.webp" width="100%" alt="Switch 弹出卡带，PlayStation 吐出光盘，最后整个游戏库一起落进游戏盒">
+  </picture>
+</a>
+
+<p align="center">
+  <a href="https://plog.hiripple.com/#games">去游戏库试试</a> · 打开「游戏盒」，点一下「摇一摇」。<br>
+  <sub>动图使用示例游戏录制。浏览在线演示无需登录。</sub>
 </p>
 
 <a href="https://plog.hiripple.com/">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="public/lounge-night.webp">
-    <img src="public/lounge.webp" width="100%" alt="Playlog 首页的海边游戏室">
+    <img src="public/lounge.webp" width="42%" align="right" alt="Playlog 首页的海边游戏室">
   </picture>
 </a>
 
-Playlog 把你在 Steam、Switch、PlayStation、Xbox 和 Epic 上玩过的游戏、看过的影片和聆听过的音乐放进同一个书架。点开卡带或光盘，可以看个人日志、上次游玩的日期、累计时长和解锁的成就。
+## 从日出到日落的游戏室
 
-首页是一间随时间变化的 3D 游戏室，它追踪着你的实时状态。在玩哪款游戏、打开了什么APP，电视上都会出现封面。
+[首页的 3D 游戏室](https://plog.hiripple.com/)会随时间变化。玩游戏时，电视上是你正在玩的游戏。放下手柄后，电视也能显示你最近用 iPhone 或 Mac 快捷指令分享的 App。
 
-[逛逛游戏库](https://plog.hiripple.com/#games) · [翻时间线](https://plog.hiripple.com/#timeline) · [看年度总结](https://plog.hiripple.com/#analysis) · [做一张玩家名片](https://plog.hiripple.com/gamecard)
+- [翻翻时间线](https://plog.hiripple.com/#timeline)，回看玩过的游戏和豆瓣影视记录。Apple Music 听歌记录单独收进[黑胶唱片架](https://plog.hiripple.com/#music)。
+- [看看年度总结](https://plog.hiripple.com/#analysis)，这一年玩了多久，拿到了哪些成就和奖杯。
+- [做一张玩家名片或游戏排名图](https://plog.hiripple.com/gamecard)，从游戏库挑好游戏就能导出图片。
+
+<br clear="both">
 
 游戏记录同步可能有延迟。在线状态缓存两分钟，游玩时长和成就可能稍晚更新。你可以在「平台连接」中单独刷新各平台的记录。
 
 ## 部署到 Cloudflare
 
-个人站点推荐使用 [Cloudflare Workers 免费套餐](https://developers.cloudflare.com/workers/platform/pricing/)。安装 Node.js 24，准备一个已启用 [workers.dev 子域名](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/) 的 Cloudflare 账号，在项目目录运行一条命令。
+个人站点推荐使用 [Cloudflare Workers 免费套餐](https://developers.cloudflare.com/workers/platform/pricing/)。安装 Node.js 24，准备一个已启用 [workers.dev 子域名](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/) 的 Cloudflare 账号，然后运行部署向导。
 
 ```sh
+git clone https://github.com/CelestialRipple/Playlog.git
+cd Playlog
 npm run deploy -- --zh
 ```
 

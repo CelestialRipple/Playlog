@@ -8,29 +8,50 @@
   <a href="https://plog.hiripple.com/">Live demo</a> ·
   <a href="#deploy-to-cloudflare">Deploy to Cloudflare</a> ·
   <a href="#run-locally">Run locally</a> ·
+  <a href="#docker-compose">Docker</a> ·
   <a href="README.zh-CN.md">简体中文</a>
+</p>
+
+Playlog turns your Steam, Nintendo Switch, PlayStation, Xbox and Epic Games libraries into a shelf of cartridges, discs and cards. Pick one up to see when you last played, how long you spent and which achievements you unlocked.
+
+<a href="https://plog.hiripple.com/#games">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="public/lounge.webp">
+    <img src="https://772123.xyz/newblog/playlog-library-d763ae2999a342.webp" width="100%" alt="Switch cartridges and PlayStation discs fly onto the shelf, then tumble into the Game box with the rest of the library">
+  </picture>
+</a>
+
+<p align="center">
+  <a href="https://plog.hiripple.com/#games">Try it in the live library</a> · Choose <b>Game box</b>, then <b>Shake</b>.<br>
+  <sub>Recorded with sample games. You can explore the demo without signing in.</sub>
 </p>
 
 <a href="https://plog.hiripple.com/">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="public/lounge-night.webp">
-    <img src="public/lounge.webp" width="100%" alt="Playlog’s seaside gaming room">
+    <img src="public/lounge.webp" width="42%" align="right" alt="Playlog’s seaside gaming room">
   </picture>
 </a>
 
-Playlog puts the games you’ve played on Steam, Switch, PlayStation, Xbox and Epic on the same shelf as your movies and music. Pick up a cartridge or disc to read your notes, check when you last played and see your playtime and achievements.
+## Your room, from sunrise to sunset
 
-Your homepage is a 3D gaming room that changes with the time of day. The TV shows the game you’re playing. If you use Apple Shortcuts on your iPhone or Mac, it can also show your most recent app.
+The TV in [your 3D room](https://plog.hiripple.com/) shows what you’re playing. When you put the controller down, it can show the last app you shared from your iPhone or Mac via Apple Shortcuts.
 
-[Browse the library](https://plog.hiripple.com/#games) · [Explore the timeline](https://plog.hiripple.com/#timeline) · [See a year in review](https://plog.hiripple.com/#analysis) · [Make a player card](https://plog.hiripple.com/gamecard)
+- [Scroll through your timeline](https://plog.hiripple.com/#timeline) of games and movies from Douban. Browse your Apple Music history [on vinyl](https://plog.hiripple.com/#music).
+- [Look back at your year](https://plog.hiripple.com/#analysis) in playtime, achievements and trophies.
+- [Make a player card or tier list](https://plog.hiripple.com/gamecard) from your library and export it as an image.
+
+<br clear="both">
 
 Game data can take a while to sync. Playlog caches online status for two minutes. Playtime and achievements may take longer to catch up. You can refresh each platform separately in your account settings.
 
 ## Deploy to Cloudflare
 
-We recommend [Cloudflare Workers Free](https://developers.cloudflare.com/workers/platform/pricing/) for a personal site. You’ll need Node.js 24 and a Cloudflare account with a [workers.dev subdomain](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/). Run the wizard from the project directory.
+We recommend [Cloudflare Workers Free](https://developers.cloudflare.com/workers/platform/pricing/) for a personal site. You’ll need Node.js 24 and a Cloudflare account with a [workers.dev subdomain](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/). Run the deployment wizard.
 
 ```sh
+git clone https://github.com/CelestialRipple/Playlog.git
+cd Playlog
 npm run deploy
 ```
 
