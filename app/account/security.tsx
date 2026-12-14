@@ -92,6 +92,8 @@ export function Security({ user, send, reset }: { user: User; send: Send; reset?
           </p>
         )}
         <form
+          method="post"
+          action="/api/account"
           onSubmit={async (e) => {
             const form = e.currentTarget
             const data = values(e)

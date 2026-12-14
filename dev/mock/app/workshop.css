@@ -1,0 +1,69 @@
+.mock-dock {
+  position: fixed;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: 16px;
+  z-index: 900;
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  color: #65492e;
+  font-size: 14px;
+}
+.mock-dock button,
+.mock-dock select {
+  border: 0;
+  padding: 7px 12px;
+  background: #e2f4e9;
+  color: #126552;
+  font: inherit;
+  border-radius: 18px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mock-dock > button {
+  background: #166d5d;
+  color: #fffbed;
+  padding: 10px 16px;
+  box-shadow: 0 4px #0c5044;
+}
+.mock-dock section {
+  padding: 18px;
+  display: grid;
+  gap: 10px;
+  border: 2px solid #f4e3c4;
+  border-radius: 24px;
+  background: #fffbee;
+  box-shadow:
+    0 5px #d6c4a0,
+    0 10px 30px #51341336;
+  width: min(282px, calc(100vw - 32px));
+  max-height: calc(100dvh - 106px);
+  overflow: auto;
+}
+.mock-dock label,
+.mock-dock header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-weight: 700;
+}
+.mock-dock header {
+  font-size: 16px;
+  padding-bottom: 10px;
+  border-bottom: 2px dashed #efdfbf;
+}
+.mock-dock header button {
+  font-size: 12px;
+}
+.mock-dock select {
+  width: 132px;
+  background: #f4ebd6;
+  color: #624b36;
+}
+.mock-dock small {
+  color: #836b51;
+  text-align: center;
+}

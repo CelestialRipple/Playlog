@@ -23,6 +23,7 @@ import { Pager } from './page-list'
 import { Button, Input, Select, NoData } from 'animal-island-ui'
 import {
   labels,
+  supportsScan,
   distinctTitles,
   displayTitle,
   type Activity,
@@ -34,7 +35,7 @@ import { GameCard, GameModel } from './ui'
 function useProgress(items: Game[], refresh: Activity) {
   const [progress, setProgress] = useState<ProgressMap>({})
   const ids = items
-    .filter((item) => item.platform !== 'switch' && item.platform !== 'epic' && !item.unplayed)
+    .filter((item) => supportsScan(item.platform) && !item.unplayed)
     .map((g) => g.id)
     .join(',')
   useEffect(() => {

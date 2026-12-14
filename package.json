@@ -3,10 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "engines": {
-    "node": ">=22.18"
+    "node": ">=22.19"
   },
   "scripts": {
     "dev": "node scripts/serve.mjs dev",
+    "dev:mock": "node scripts/mock.mjs",
     "local": "node scripts/serve.mjs local",
     "build": "next build",
     "start": "next start",
@@ -14,6 +15,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --conditions=react-server --test tests/*.test.ts experiments/apple-presence/demo.test.ts",
     "pile:art": "node scripts/pile-art.mjs",
+    "deploy": "node scripts/deploy.mjs",
     "cloud:build": "node --conditions=react-server --env-file-if-exists=.env.local cloud/build.mjs",
     "watch:switch": "node --env-file-if-exists=.env.local scripts/watch-switch.ts",
     "cloud:setup": "node --conditions=react-server --env-file-if-exists=.env.local cloud/operate.mjs setup",
@@ -47,9 +49,18 @@
     "eslint": "^9",
     "eslint-config-next": "16.5.1",
     "sharp": "^0.35.6",
-    "typescript": "^5.9"
+    "typescript": "^5.9",
+    "wrangler": "4.173.1"
   },
   "type": "module",
   "license": "AGPL-3.0-only",
-  "description": "A self-hosted, cross-platform log for games, movies and music."
+  "description": "A self-hosted, cross-platform log for games, movies and music.",
+  "overrides": {
+    "cheerio-select": {
+      "css-what": "8.1.0",
+      "css-select": {
+        "css-what": "8.1.0"
+      }
+    }
+  }
 }

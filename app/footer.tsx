@@ -1,4 +1,5 @@
 import { blogUrl, ownerName, sourceUrl } from '../lib/site-config.ts'
+import { portrait } from './space'
 import { useT } from './language'
 import { Avatar, Button } from 'animal-island-ui'
 import { ArrowUpRight, RefreshCw } from 'lucide-react'
@@ -47,7 +48,7 @@ export function TideFooter({ busy, refresh }: { busy: boolean; refresh: () => vo
       </div>
       <div className="wrap tide-content">
         <div className="tide-owner">
-          <Avatar className="owner-portrait" size={46} src="/sprout.svg" alt="" />
+          <Avatar {...portrait()} size={46} alt="" />
           <div>
             <strong>© {ownerName}</strong>
             {blogUrl && <a href={blogUrl} target="_blank" rel="noreferrer">

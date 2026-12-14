@@ -24,6 +24,8 @@ export function AnalyticsPanel({ setting, send }: { setting: AnalyticsSetting; s
         {tr('支持 Umami（云端或自托管）和带 data-domain 的 Plausible 基础代码。')}
       </p>
       <form
+        method="post"
+        action="/api/account"
         onSubmit={async (e) => {
           e.preventDefault()
           if (problem) return

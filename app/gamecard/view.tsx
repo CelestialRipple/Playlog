@@ -1,4 +1,5 @@
 'use client'
+import {syncMs} from '../../lib/sync-policy.ts'
 import { siteOwner, siteOrigin } from '../../lib/site-config.ts'
 import { useT } from '../language'
 import { apiPath, usePath, island, hosted, portrait } from '../space'
@@ -17,7 +18,7 @@ import {
 } from 'lucide-react'
 import Navigation from '../navigation'
 import { GameModel, Details, Modal, PlatformIcon, day } from '../ui'
-import { type Game, labels, displayTitle } from '../../lib/types'
+import { capabilities, type Game, labels, displayTitle } from '../../lib/types'
 import { type CardData, modes } from '../../lib/gamecard'
 import './card.css'
 
@@ -99,7 +100,7 @@ export function CardView({ data, preview = false }: { data: CardData; preview?: 
                   <span className="friend-label">
                     <span>
                       {labels[platform]}
-                      {platform !== 'epic' && (
+                      {capabilities[platform].presence && (
                         <small className="signal">{tr(stateNames[state])}</small>
                       )}
                     </span>
@@ -229,7 +230,7 @@ export function PublicCard() {
       }
     }
     void load()
-    const timer = setInterval(load, 120000)
+    const timer = setInterval(load, syncMs.presence)
     document.addEventListener('visibilitychange', load)
     return () => {
       mounted = false

@@ -1,3 +1,4 @@
+import {cacheSeconds} from './sync-policy.ts'
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -74,7 +75,7 @@ export async function sample<T>(
       return updated
     } catch {
       // Retain historical results on transient failures. Never claim stale presence is live.
-      slot.expires = Date.now() + Math.min(120, seconds) * 1000
+      slot.expires = Date.now() + Math.min(cacheSeconds.retry, seconds) * 1000
       return { ...previous, stale: true }
     }
   })()

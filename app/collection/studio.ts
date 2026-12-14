@@ -155,7 +155,9 @@ export function connect(root: HTMLElement, format: Format, inspect: boolean) {
   // The timeline needs individual covers only. Don't fetch the full game-box atlas.
   if (id && !inspect && root.closest('.game-shelf .grid.games')) {
     artwork()
-      .then(({ image, indices }) => {
+      .then((sheet) => {
+        if (!sheet) return
+        const { image, indices } = sheet
         const tile = indices[id]
         if (!active || tile == null || label.image) return
         preview = { image, tile }

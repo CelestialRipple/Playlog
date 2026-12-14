@@ -1,6 +1,14 @@
 import { useT } from '../language'
 import { Fragment, useState, useEffect } from 'react'
-import { type Game, type Extra, displayTitle, labels, type Song, type Entry } from '../../lib/types'
+import {
+  supportsScan,
+  type Game,
+  type Extra,
+  displayTitle,
+  labels,
+  type Song,
+  type Entry,
+} from '../../lib/types'
 import { apiPath } from '../space'
 import { playtime, timestamp, lengthText, day } from './format'
 import { GameModel, VinylModel, FilmModel } from './models'
@@ -33,9 +41,9 @@ function GameDetails({ game }: { game: Game }) {
   const [extra, setExtra] = useState<Extra>()
   const [failed, setFailed] = useState(false)
   const { id, platform } = game
-  const loading = platform !== 'switch' && platform !== 'epic' && !extra && !failed
+  const loading = supportsScan(platform) && !extra && !failed
   useEffect(() => {
-    if (platform === 'switch' || platform === 'epic') return
+    if (!supportsScan(platform)) return
     const controller = new AbortController()
     fetch(apiPath('achievements') + '?' + new URLSearchParams({ detail: id }), {
       cache: 'no-store',

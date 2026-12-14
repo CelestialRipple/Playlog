@@ -1,3 +1,4 @@
+import {cacheSeconds} from './sync-policy.ts'
 import { setTimeout as delay } from 'node:timers/promises'
 import { keyFor, sample } from './cache.ts'
 import { request, mapCatalog } from './http.ts'
@@ -29,7 +30,7 @@ async function page(id: string, list: List, start = 0) {
 }
 
 function front(id: string, list: List, snapshot = false) {
-  return sample(keyFor('douban-head-' + list, id), 3600, () => page(id, list), { snapshot })
+  return sample(keyFor('douban-head-' + list, id), cacheSeconds.movieHistory, () => page(id, list), { snapshot })
 }
 function signature(first: Page) {
   return [first.total, ...first.movies.map((m) => m.id)].join('/')
@@ -131,7 +132,7 @@ export async function douban(id: string | undefined, snapshot: boolean): Promise
       if (value && needsUpdate(a, value) && !a?.failedAt && value.next) syncing = true
       let items = value && !value.next ? value.movies : mergeMovies(value?.movies || [], a?.movies || [])
       if (list === 'collect' && !snapshot && head.stale) {
-        const feed = await sample(keyFor('douban-feed', id), 3600, async () =>
+        const feed = await sample(keyFor('douban-feed', id), cacheSeconds.movieHistory, async () =>
           parseRss(
             await (
               await request('https://www.douban.com/feed/people/' + id + '/interests?cat=movie')

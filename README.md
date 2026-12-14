@@ -4,55 +4,69 @@
 </h1>
 
 <p align="center">
-  自部署跨平台游影音日志<br>
-  <a href="https://plog.hiripple.com/">在线演示</a> ·
-  <a href="#快速开始">快速开始</a> ·
-  <a href="cloud/README.md">Cloudflare 部署</a> ·
-  <a href="README.en.md">English</a>
+  A self-hosted journal for games, movies and music<br>
+  <a href="https://plog.hiripple.com/">Live demo</a> ·
+  <a href="#deploy-to-cloudflare">Deploy to Cloudflare</a> ·
+  <a href="#run-locally">Run locally</a> ·
+  <a href="README.zh-CN.md">简体中文</a>
 </p>
 
 <a href="https://plog.hiripple.com/">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="public/lounge-night.webp">
-    <img src="public/lounge.webp" width="100%" alt="Playlog 首页的海边游戏室">
+    <img src="public/lounge.webp" width="100%" alt="Playlog’s seaside gaming room">
   </picture>
 </a>
 
-Playlog 把你在 Steam、Switch、PlayStation、Xbox 和 Epic 上玩过的游戏放进同一个书架。点开卡带或光盘，可以看上次游玩的日期、累计时长和解锁的成就。
+Playlog puts the games you’ve played on Steam, Switch, PlayStation, Xbox and Epic on the same shelf as your movies and music. Pick up a cartridge or disc to read your notes, check when you last played and see your playtime and achievements.
 
-首页是一间随时间变化的 3D 游戏室。你在玩哪款游戏，电视上就会出现它的封面。往下翻，还能看到最近在豆瓣标记的电影和 Apple Music 里听过的歌。
+Your homepage is a 3D gaming room that changes with the time of day. The TV shows the game you’re playing. If you use Apple Shortcuts on your iPhone or Mac, it can also show your most recent app.
 
-[逛逛游戏库](https://plog.hiripple.com/#games) · [翻时间线](https://plog.hiripple.com/#timeline) · [看年度总结](https://plog.hiripple.com/#analysis) · [做一张玩家名片](https://plog.hiripple.com/gamecard)
+[Browse the library](https://plog.hiripple.com/#games) · [Explore the timeline](https://plog.hiripple.com/#timeline) · [See a year in review](https://plog.hiripple.com/#analysis) · [Make a player card](https://plog.hiripple.com/gamecard)
 
-## 快速开始
+Game data can take a while to sync. Playlog caches online status for two minutes. Playtime and achievements may take longer to catch up. You can refresh each platform separately in your account settings.
 
-想在自己的电脑上试用，装好 Node.js 24，在项目目录运行以下命令。
+## Deploy to Cloudflare
+
+We recommend [Cloudflare Workers Free](https://developers.cloudflare.com/workers/platform/pricing/) for a personal site. You’ll need Node.js 24 and a Cloudflare account with a [workers.dev subdomain](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/). Run the wizard from the project directory.
+
+```sh
+npm run deploy
+```
+
+1. The wizard installs dependencies, including Wrangler. Sign in through your browser if prompted.
+2. Choose a Worker name, enter your subdomain and pick a permanent admin ID. For `alex.workers.dev`, enter `alex`. Check the address and type `y` to deploy.
+3. Open `.data/cloud/<worker>/admin-login.txt`. Visit the URL on the first line and use the code on the second line within 24 hours to set your password. Registration starts closed.
+
+Keep `.data/cloud/` private and backed up. Run `npm run deploy` again to update an existing site. Check the [deployment guide](cloud/README.md#english-quick-start) for free plan limits, backups and account recovery.
+
+## Run locally
 
 ```sh
 npm ci
 npm run dev
 ```
 
-打开 [平台连接](http://127.0.0.1:3000/settings)，选一个平台，按页面提示完成授权。回到 [首页](http://127.0.0.1:3000) 就能看到自己的记录。
+Open [Settings](http://127.0.0.1:3000/settings), connect a platform and visit [your shelf](http://127.0.0.1:3000). Keep the local editor on your computer.
 
-[在线演示](https://plog.hiripple.com/) 展示的是站长的日常记录。自己部署时从空库开始，不会连接到演示站的账号。
+## Docker Compose
 
-## 部署
+To serve a single public profile, copy `.env.example` to `.env.local` and fill in your provider settings. Start the server from the project directory.
 
-| 你想做什么 | 推荐方式 |
-| --- | --- |
-| 在电脑上使用，从网页连接平台 | [本机运行](#快速开始) |
-| 在自己的服务器上展示一个人的记录 | [Docker Compose 或 Node.js](docs/self-hosting.md) |
-| 从浏览器管理账号、邀请朋友注册，各自拥有一个主页 | [Cloudflare Workers + D1](cloud/README.md) |
+```sh
+docker compose --env-file .env.local up --build -d
+```
 
-Cloudflare 版还支持[用快捷指令上报当前应用](experiments/apple-presence/README.md)、导入本机记录、提供状态 API 和网页嵌入。新站默认关闭注册。新用户的主页默认公开，可以在个人设置里关闭。
+Open [localhost:3000](http://localhost:3000). See [self-hosting](docs/self-hosting.md#english-quick-start) for HTTPS and Node.js setup.
 
-## 为什么有的游戏没有时长？
+## Why is some playtime missing?
 
-游戏库、在线状态和成就往往来自不同接口。例如 PSN 可能只返回一组奖杯，Steam 也可能缺少曾经通过家庭共享玩过的游戏。Playlog 会保留已有记录，缺失的时长留空。[查看各平台的数据范围和补录方法](docs/providers.md)。
+A service may report achievements even when it has no playtime to share. Steam can also omit games played through a family library. Playlog keeps the records it can verify and leaves unknown durations blank. See [provider coverage](docs/providers.md).
 
-## 参与开发
+## Contributing
 
-欢迎提交修复。开始前可以看看[项目结构](docs/architecture.md)和[贡献指南](CONTRIBUTING.md)。涉及授权、隐私或账号隔离的问题，请按[安全说明](SECURITY.md)私下报告。
+To work on the UI without a platform account, run `npm ci` and `npm run dev:mock` with Node.js 24. Open [the local preview](http://127.0.0.1:3100) and choose **Preview** to change the device, lighting, game count or achievement progress. To connect a new platform, see [Adding a game provider](docs/adding-a-provider.md).
 
-Playlog 的代码使用 [AGPL-3.0-only](LICENSE)。字体、图标与其他素材见[第三方声明](THIRD_PARTY_NOTICES.md)。
+Start with the [project map](docs/architecture.md) and [contribution guide](CONTRIBUTING.md). Please [report security issues privately](SECURITY.md).
+
+Playlog is licensed under [AGPL-3.0-only](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for fonts, icons and other assets.

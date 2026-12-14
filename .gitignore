@@ -1,4 +1,5 @@
 node_modules/
+/dev/mock/public/
 .next/
 .env*
 !.env.example

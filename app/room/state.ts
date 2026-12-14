@@ -1,6 +1,7 @@
 import { browserText } from '../../lib/i18n.ts'
 import {
   gameActive,
+  hasPresence,
   visibleApp,
   type LivePlatform,
   type Feed,
@@ -37,7 +38,7 @@ export function roomState(
   const current =
     online.find((f) => f.presence.state === 'playing' && f.presence.current) ?? online[0]
   const app = !gameActive(feeds) ? visibleApp(event, now) : undefined
-  const active = current?.platform === 'epic' ? undefined : current?.platform
+  const active = current && hasPresence(current.platform) ? current.platform : undefined
   const mode = preview ?? active ?? app?.device ?? 'psn'
   const feed = feeds.find((f) => f.platform === mode)
   const live =
@@ -59,7 +60,7 @@ export function roomState(
 
 // A Shortcut reports a single event. It never proves the device is still online.
 export function islandState(feeds: Feed[], event: AppEvent | undefined, now: number) {
-  const devices = feeds.filter((f) => f.platform !== 'epic' && f.configured)
+  const devices = feeds.filter((f) => hasPresence(f.platform) && f.configured)
   const active = devices.filter((f) => !f.failed && gameActive([f]))
   const online = active.filter((f) => f.presence.state !== 'away')
   const app = active.length ? undefined : visibleApp(event, now)

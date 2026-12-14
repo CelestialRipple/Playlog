@@ -3,7 +3,9 @@ import { execFileSync } from 'node:child_process'
 import { randomBytes, createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { deploymentConfig, localDb } from './project.ts'
+import { workerMissing } from './wizard.ts'
+import { wrangler } from './wrangler.mjs'
+import { deploymentConfig, localDb, publicSettings } from './project.ts'
 import { siteOwner, siteOrigin } from '../lib/site-config.ts'
 
 process.umask(0o077)
@@ -22,6 +24,11 @@ const record = resolve(folder, 'target.json')
 const build = resolve('out/cloud')
 const origin = remote ? siteOrigin : 'http://localhost:8787'
 const installed = existsSync(record) ? JSON.parse(readFileSync(record, 'utf8')) : null
+const accountId = process.env.CLOUDFLARE_ACCOUNT_ID || process.env.CF_ACCOUNT_ID
+if (remote && installed?.accountId && installed.accountId !== accountId)
+  throw Error(
+    'Select the original Cloudflare account with npm run deploy or CLOUDFLARE_ACCOUNT_ID.',
+  )
 if (remote && (!origin.startsWith('https://') || !process.env.PLAYLOG_WORKER))
   throw Error('Set an HTTPS NEXT_PUBLIC_SITE_URL and your own PLAYLOG_WORKER in .env.local')
 if (
@@ -40,27 +47,7 @@ function privateFile(name, text) {
   writeFileSync(tmp, text, { mode: 0o600, flag: 'wx' })
   renameSync(tmp, resolve(folder, name))
 }
-function cli(args, { capture = false, input, cwd = build } = {}) {
-  return execFileSync('wrangler', args, {
-    cwd,
-    encoding: 'utf8',
-    input,
-    stdio: [input ? 'pipe' : 'ignore', capture ? 'pipe' : 'inherit', capture ? 'pipe' : 'inherit'],
-    env: {
-      ...Object.fromEntries(
-        Object.entries(process.env).filter(([name]) =>
-          /^(?:PATH|HOME|USERPROFILE|APPDATA|LOCALAPPDATA|SystemRoot|TEMP|TMP|TMPDIR|LANG|LC_ALL|SHELL|XDG_CONFIG_HOME|CLOUDFLARE_[A-Z_]+|CF_API_TOKEN|CF_ACCOUNT_ID|HTTPS?_PROXY|NO_PROXY|NODE_EXTRA_CA_CERTS)$/i.test(
-            name,
-          ),
-        ),
-      ),
-      CI: '1',
-      WRANGLER_SEND_METRICS: 'false',
-      WRANGLER_LOG_SANITIZE: 'true',
-      WRANGLER_LOG_PATH: resolve(folder, 'wrangler.log'),
-    },
-  })
-}
+const cli = (args, options) => wrangler(args, { folder, cwd: build, ...options })
 const keysFile = resolve(folder, 'keys.json')
 function createKeys() {
   const key = () => randomBytes(32).toString('hex')
@@ -73,7 +60,7 @@ function freshWorker() {
     cli(['secret', 'list', '--name', target.name], { cwd: folder, capture: true })
   } catch (err) {
     // Fail closed on login, permissions, network errors or unknown CLI output.
-    if (/\b10007\b/.test(String(err.stderr) + String(err.stdout))) return
+    if (workerMissing(target.name, err)) return
     throw Error(
       'Could not establish that the Worker is unused. Check wrangler login and your account.',
     )
@@ -88,7 +75,9 @@ if (action === 'setup') {
 }
 if (!remote) target.id = localDb
 else if (installed) target.id = installed.id
-else if (action === 'setup' && target.id === localDb) {
+else if (action !== 'setup' && target.id === localDb)
+  throw Error('No deployment target. Restore the original target.json.')
+function provisionDatabase() {
   const result = cli(['d1', 'create', target.database], { cwd: folder, capture: true })
   const id = result.match(/\b[0-9a-f]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\b/i)?.[0]
   if (!id)
@@ -96,8 +85,12 @@ else if (action === 'setup' && target.id === localDb) {
       'Check the created database ID with wrangler d1 list and set PLAYLOG_D1_ID before retrying.',
     )
   target.id = id
-} else if (target.id === localDb)
-  throw Error('No deployment target. Restore the original target.json.')
+  saveTarget(false)
+  const config = resolve(build, 'wrangler.json')
+  const data = JSON.parse(readFileSync(config, 'utf8'))
+  data.d1_databases[0].database_id = id
+  writeFileSync(config, JSON.stringify(data, null, 2))
+}
 if (remote && action !== 'setup' && !installed?.ready)
   throw Error('Restore the original target.json before upgrading or recovering access.')
 
@@ -106,6 +99,8 @@ process.env.NEXT_PUBLIC_SITE_URL = origin
 execFileSync(process.execPath, ['--conditions=react-server', 'cloud/build.mjs'], {
   stdio: 'inherit',
 })
+// Only allocate a new database once the public build and artifact checks have passed.
+if (action === 'setup' && target.id === localDb) provisionDatabase()
 const dbFlags = remote ? ['--remote'] : ['--local', '--persist-to', state]
 const sql = (command) =>
   JSON.parse(
@@ -126,8 +121,11 @@ if (remote && action !== 'setup') {
   if (admins.length !== 1 || admins[0].id !== siteOwner)
     throw Error('Administrator does not match the database.')
 }
-if (!installed)
-  privateFile('target.json', JSON.stringify({ ...target, owner: siteOwner, ready: false }))
+function saveTarget(ready) {
+  const settings = remote ? { accountId, publicSettings } : {}
+  privateFile('target.json', JSON.stringify({ ...target, owner: siteOwner, ...settings, ready }))
+}
+if (remote && !existsSync(record)) saveTarget(false)
 cli(['d1', 'migrations', 'apply', 'DB', ...dbFlags])
 const users = sql("SELECT id FROM members WHERE role='admin'")
 if (users.length !== 1 || users[0].id !== siteOwner)
@@ -153,6 +151,7 @@ if (!remote) {
   if (!existsSync(keysFile) && installed)
     throw Error('Restore your local keys.json before continuing.')
   const keys = existsSync(keysFile) ? JSON.parse(readFileSync(keysFile, 'utf8')) : createKeys()
+  if (!installed?.ready) saveTarget(true)
   privateFile(
     '.dev.vars',
     Object.entries(keys)
@@ -183,5 +182,5 @@ else {
     issueCode()
     console.log('Back up the private keys and target file in', folder)
   }
-  privateFile('target.json', JSON.stringify({ ...target, owner: siteOwner, ready: true }))
+  saveTarget(true)
 }

@@ -542,6 +542,37 @@ test('Cloud accounts, one-time codes, per-user cache, grants and session revocat
   assert.equal((await get('/api/gamecard')).profile.bio, initialProfile.bio)
   await post({ action: 'card', card: { ...initialProfile, bio: '我的自定义介绍' } }, root)
   assert.equal((await get('/api/gamecard')).profile.bio, '我的自定义介绍')
+  const archived = {
+    platform: 'psn',
+    kind: 'game',
+    id: 'psn-archive',
+    name: 'Archive Test',
+    progress: { unlocked: 3, total: 4 },
+  }
+  const insertArchive = sql.prepare('INSERT INTO shelf(k,value,updated) VALUES(?,?,?)')
+  insertArchive.run('archive-v1-psn', JSON.stringify([archived]), Date.now())
+  insertArchive.run(
+    'archive-preview-v1',
+    JSON.stringify({ feeds: [{ platform: 'psn', history: [archived] }], douban: { movies: [] } }),
+    Date.now(),
+  )
+  insertArchive.run(
+    'archive-v1-steam',
+    JSON.stringify([{ ...archived, name: 'Superseded' }]),
+    Date.now(),
+  )
+  const snapshot = JSON.stringify(await get('/api/activity'))
+  assert.match(snapshot, /Archive Test/)
+  assert.doesNotMatch(snapshot, /Superseded/)
+  assert.match(JSON.stringify(await get('/api/opening')), /Archive Test/)
+  assert.equal((await get('/api/achievements?detail=psn-archive')).progress.unlocked, 3)
+  assert.doesNotMatch(JSON.stringify(await get('/api/u/alice/activity')), /Archive Test/)
+  sql.exec("INSERT INTO links VALUES('owner','psn','',0)")
+  assert.doesNotMatch(JSON.stringify(await get('/api/activity')), /Archive Test/)
+  assert.doesNotMatch(JSON.stringify(await get('/api/opening')), /Archive Test/)
+  sql.exec(
+    "DELETE FROM links WHERE uid='owner' AND provider='psn';DELETE FROM shelf WHERE k LIKE 'archive-%'",
+  )
   const ownerData = await get('/api/activity')
   assert.match(JSON.stringify(ownerData), /Owner Only/)
   assert.doesNotMatch(JSON.stringify(await get('/api/u/alice/activity')), /Owner Only|example.org/)
@@ -595,6 +626,15 @@ test('Cloud accounts, one-time codes, per-user cache, grants and session revocat
   )
   assert.equal((await get('/api/account', user)).avatar, photo.image)
   assert.equal((await get('/api/account', root)).avatar, undefined)
+  const ownerAvatar = '/api/u/owner/avatar'
+  sql
+    .prepare("INSERT INTO site(k,v) VALUES('avatar:owner',?)")
+    .run('avif:' + Buffer.from('sample').toString('base64'))
+  assert.equal((await run(ownerAvatar)).headers.get('content-type'), 'image/avif')
+  await post(photo, root)
+  assert.equal((await run(ownerAvatar)).headers.get('content-type'), 'image/jpeg')
+  await post({ action: 'avatar', image: null }, root)
+  assert.equal((await run(ownerAvatar)).headers.get('location'), '/sprout.svg')
   assert.equal((await get('/api/account')).avatar, undefined)
   await post({ action: 'visibility', published: false }, user)
   for (const route of [

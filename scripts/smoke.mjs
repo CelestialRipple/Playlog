@@ -1,13 +1,18 @@
 // Exercise the same isolated runtime files copied by the Dockerfile.
 import { strict as assert } from 'node:assert'
 import { spawn } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, readdirSync } from 'node:fs'
+import { readFileSync, cpSync, existsSync, mkdirSync, readdirSync } from 'node:fs'
 import { once } from 'node:events'
 import { createServer } from 'node:net'
 import { setTimeout as wait } from 'node:timers/promises'
 const dir = '.next/standalone'
 assert(existsSync(dir + '/server.js'), 'Build with PLAYLOG_STANDALONE=1 first')
 for (const path of readdirSync(dir, { recursive: true })) {
+  assert(!/(^|[/\\])dev[/\\]mock[/\\]/.test(path), 'Mock app included in standalone output')
+  if (/\.(?:css|js)$/.test(path) && !path.includes('node_modules')) {
+    const source = readFileSync(dir + '/' + path, 'utf8')
+    assert.doesNotMatch(source, /playlog_mock_view|mock-dock/)
+  }
   assert(
     !/(^|[/\\])(?:\.data|\.env[^/\\]*|\.playlog\.key|\.dev\.vars|wrangler\.json|backups|admin-login\.txt)(?:[/\\]|$)/.test(
       path,
@@ -17,6 +22,10 @@ for (const path of readdirSync(dir, { recursive: true })) {
 }
 mkdirSync(dir + '/.next/static', { recursive: true })
 cpSync('.next/static', dir + '/.next/static', { recursive: true })
+for (const file of readdirSync('.next/static', { recursive: true })) {
+  if (/\.(?:css|js)$/.test(file))
+    assert.doesNotMatch(readFileSync('.next/static/' + file, 'utf8'), /playlog_mock_view|mock-dock/)
+}
 cpSync('public', dir + '/public', {
   recursive: true,
   filter: (src) => !/(?:^|[/\\])pile\./.test(src),

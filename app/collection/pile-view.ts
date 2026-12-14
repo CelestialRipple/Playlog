@@ -139,7 +139,7 @@ export function play(
   print()
   artwork()
     .then((art) => {
-      if (signal.aborted) return
+      if (!art || signal.aborted) return
       canvas.dataset.art = String(tiles.filter((_, i) => art.indices[games[i].id] != null).length)
       print(art)
     })

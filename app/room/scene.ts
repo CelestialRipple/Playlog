@@ -18,7 +18,11 @@ import type { Mode } from './state'
 // TV's live DOM surface in register without uploading remote images to WebGL.
 function projectTV(camera: T.Camera, tv: T.Group, el: HTMLElement, w: number, h: number) {
   const point = (u: number, v: number) => {
-    const p = new T.Vector3((u * display.width) / 2, display.y + (v * display.height) / 2, display.z)
+    const p = new T.Vector3(
+      (u * display.width) / 2,
+      display.y + (v * display.height) / 2,
+      display.z,
+    )
     p.applyMatrix4(tv.matrixWorld).project(camera)
     return [((1 + p.x) * w) / 2, ((1 - p.y) * h) / 2]
   }
@@ -53,6 +57,7 @@ export function mountRoom(
   const outside = coast()
   renderer.autoClear = false
   let minute = -1
+  let lightHour: number | undefined
   let light = daylight(Date.now())
   interior(scene)
   const couch = sofa(scene)
@@ -171,7 +176,7 @@ export function mountRoom(
     const now = Date.now()
     if (minute !== Math.floor(now / 60000)) {
       minute = Math.floor(now / 60000)
-      light = daylight(now)
+      light = daylight(now, lightHour)
       lightRoom(light)
     }
     const night = 1 - light.day
@@ -216,7 +221,8 @@ export function mountRoom(
     id = requestAnimationFrame(animate)
   }
   function schedule() {
-    if (!id && !paused && visible && !document.hidden && !disposed) id = requestAnimationFrame(animate)
+    if (!id && !paused && visible && !document.hidden && !disposed)
+      id = requestAnimationFrame(animate)
   }
   const surface = canvas.parentElement ?? canvas
   const readTilt = tiltReader()
@@ -266,7 +272,11 @@ export function mountRoom(
       y = position.y
       return true
     },
-    update(next: Mode | null, stop: boolean) {
+    update(next: Mode | null, stop: boolean, hour?: number) {
+      if (hour !== lightHour) {
+        lightHour = hour
+        minute = -1
+      }
       if (paused !== stop || !next) {
         reacting = false
         window.clearTimeout(resetTimer)

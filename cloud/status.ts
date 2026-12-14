@@ -1,3 +1,4 @@
+import {syncMs} from '../lib/sync-policy.ts'
 import {
   appLifetime,
   displayTitle,
@@ -11,7 +12,7 @@ import {
 export type StatusFeed = Pick<Feed, 'platform' | 'configured' | 'checkedAt' | 'presence'>
 export type LiveRecord = { presence: Presence; observed?: Feed['history']; failed?: boolean }
 
-export const presenceTTL = 120000
+export const presenceTTL = syncMs.presence
 export function readLive(row: { value: string; updated: number } | undefined, now: number) {
   const live: LiveRecord | undefined =
     row && row.updated > now - presenceTTL ? JSON.parse(row.value) : undefined

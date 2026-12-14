@@ -3,14 +3,15 @@ import {
   type Game,
   type Movie,
   livePlatforms as platforms,
+  hasPresence,
+  catalogPlatforms,
+  supportsScan,
   type Source,
 } from '../lib/types.ts'
 import { scope, put, safeJSON, lookup, storageKey, keyFor, rows } from './runtime.ts'
 import { type LiveRecord, presenceTTL } from './status.ts'
-import { nintendo } from '../lib/nintendo.ts'
-import { getSteamPresence, getSteamGames, steamTitle } from '../lib/steam.ts'
-import { getPsnPresence, getPsnGames } from '../lib/consoles.ts'
-import { getXboxPresence, getXboxGames } from '../lib/xbox.ts'
+import { providers } from '../lib/providers/registry.ts'
+import { historyInterval, syncMs } from '../lib/sync-policy.ts'
 import {
   unknownPresence,
   catalogKey,
@@ -19,25 +20,16 @@ import {
   getStatuses,
   progressKey,
 } from './catalog.ts'
-import { nintendoHistory } from '../lib/nintendo-history.ts'
 import { parsePage, parseRss, mergeMovies } from '../lib/movies.ts'
 import { request } from '../lib/http.ts'
 import { db } from './secure.ts'
-import { epicFeed } from '../lib/epic.ts'
 
 async function refreshPresence(p: LivePlatform) {
   const account = scope().config[p]
   if (!account) return
   let result: LiveRecord
   try {
-    if (p === 'switch') {
-      if (!account.id) return
-      const data = await nintendo(account.id)
-      result = { presence: data.presence, observed: data.history, failed: data.failed }
-    } else {
-      const fetcher = { steam: getSteamPresence, psn: getPsnPresence, xbox: getXboxPresence }[p]
-      result = { presence: await fetcher(account) }
-    }
+    result = await providers[p].getPresence(account)
   } catch {
     result = { presence: unknownPresence, failed: true }
   }
@@ -46,39 +38,14 @@ async function refreshPresence(p: LivePlatform) {
 
 async function refreshLibrary(p: LivePlatform, force = false) {
   const account = scope().config[p]
-  if (!account) return
-  let data: Game[]
-  if (p === 'switch') {
-    if (!account.secret) return
-    const result = await nintendoHistory(account, false, force)
-    if (!result.value || result.stale) throw Error('No Switch history')
-    data = result.value
-  } else if (p === 'steam') {
-    const old = await lookup(catalogKey(p, 'games'))
-    const previous: Game[] = old ? JSON.parse(old.value) : fallback(p).history
-    const index = new Map(previous.map((g) => [g.id, g]))
-    data = (await getSteamGames(account)).map((game) => {
-      const prior = index.get(game.id)
-      const title = steamTitle(game)
-      return prior
-        ? {
-            ...title,
-            name: title.name.startsWith('Steam App ') ? prior.name : title.name,
-            facts: { ...prior.facts, ...title.facts },
-            software: title.software ?? prior.software,
-          }
-        : title
-    })
-  } else if (p === 'xbox') {
-    const previous = await lookup(catalogKey(p, 'games'))
-    const old: Game[] = previous ? JSON.parse(previous.value) : []
-    const minutes = new Map(old.map((g) => [g.id, g.minutes]))
-    data = (await getXboxGames(account)).map((g) => ({
-      ...g,
-      minutes: g.minutes ?? minutes.get(g.id),
-    }))
-  } else data = await getPsnGames(account)
-  await put(catalogKey(p, 'games'), safeJSON(data))
+  const provider = providers[p]
+  if (!account || provider.canSync?.(account) === false) return
+  const key = catalogKey(p, 'games')
+  const old = await lookup(key)
+  const previous: Game[] = old ? JSON.parse(old.value) : fallback(p).history
+  const result = await provider.getHistory(account, { previous, force })
+  if (result.stale || result.failed) throw Error('No library')
+  await put(key, safeJSON(result.history))
 }
 
 const groups = { collect: '看过', do: '在看', wish: '想看' } as const
@@ -142,7 +109,7 @@ async function claim(key: string, age: number) {
 
 function enabled(p: LivePlatform) {
   const a = scope().config[p]
-  return a && (p !== 'switch' || a.id)
+  return a && providers[p].canPoll?.(a) !== false
 }
 
 export async function ensureLive() {
@@ -163,26 +130,27 @@ export async function ensureLive() {
   return getStatuses()
 }
 
-const hour = 3600000
-
 export async function refreshHistory(source: Source, force = false) {
   if (source === 'douban') return refreshMovies()
-  if (source === 'epic') {
-    const a = scope().config.epic
-    if (a && (await epicFeed(a, false, force)).stale) throw Error('No Epic history')
-  } else await refreshLibrary(source, force)
+  if (hasPresence(source)) return refreshLibrary(source, force)
+  const account = scope().config[source]
+  if (!account) return
+  const result = await providers[source].getHistory(account, { force })
+  if (result.failed || result.stale) throw Error('History unavailable')
 }
 
 function historyKey(p: Source) {
-  if (p === 'epic') return keyFor('epic-games', scope().config.epic!.id)
+  if (p !== 'douban' && !hasPresence(p)) return providers[p].historyKey(scope().config[p]!)
   return catalogKey(p, p === 'douban' ? 'movies' : 'games')
 }
 
 // Stagger third-party calls. One collection per visit/tick, and no work for inactive users.
 export async function refreshDue() {
   const cfg = scope().config
-  const sources: Source[] = [...platforms, 'douban', 'epic']
-  const active = sources.filter((p) => cfg[p] && (p !== 'switch' || cfg.switch?.secret))
+  const sources: Source[] = [...platforms, 'douban', ...catalogPlatforms]
+  const active = sources.filter(
+    (p) => cfg[p] && (p === 'douban' || providers[p].canSync?.(cfg[p]) !== false),
+  )
   if (!active.length) return
   const keys = active.map(historyKey)
   const cursor = catalogKey('douban', 'cursor')
@@ -193,8 +161,7 @@ export async function refreshDue() {
   const due = active
     .map((source, i) => {
       const updated = records.get(keys[i])?.updated || 0
-      const wait =
-        source === 'douban' && paging ? 120000 : source === 'douban' ? 12 * hour : 6 * hour
+      const wait = historyInterval(source, !!paging)
       return {
         source,
         k: keys[i],
@@ -203,10 +170,12 @@ export async function refreshDue() {
         attempt: records.get('poll-' + keys[i])?.updated || 0,
       }
     })
-    .filter((item) => Date.now() - item.updated >= item.wait && Date.now() - item.attempt >= 120000)
+    .filter(
+      (item) => Date.now() - item.updated >= item.wait && Date.now() - item.attempt >= syncMs.retry,
+    )
     .sort((a, b) => Math.max(a.updated, a.attempt) - Math.max(b.updated, b.attempt))
   for (const { source, k } of due) {
-    if (await claim('poll-' + k, 120000)) {
+    if (await claim('poll-' + k, syncMs.retry)) {
       await refreshHistory(source)
       return
     }
@@ -214,10 +183,10 @@ export async function refreshDue() {
 }
 
 export async function syncProgress(run: () => Promise<void>, catchUp: () => Promise<void>) {
-  if (!scope().config.steam && !scope().config.psn && !scope().config.xbox) return
+  if (!platforms.some((p) => supportsScan(p) && scope().config[p])) return
   const key = 'scan-v3-' + progressKey()
   const last = await lookup(key)
-  if (!last || last.updated < Date.now() - 6 * hour) {
-    if (await claim(key, 6 * hour)) await run()
-  } else if (last.updated < Date.now() - 120000) await catchUp()
+  if (!last || last.updated < Date.now() - syncMs.history) {
+    if (await claim(key, syncMs.history)) await run()
+  } else if (last.updated < Date.now() - syncMs.retry) await catchUp()
 }

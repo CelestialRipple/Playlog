@@ -74,7 +74,7 @@ export async function accountInfo(
       const [card, keys, avatar] = await Promise.all([
         profile(),
         shortcutKeys(env, user.id),
-        user.role === 'user' ? readAvatar(env, user.id) : undefined,
+        readAvatar(env, user.id),
       ])
 
       const admin = user.role === 'admin' ? await adminInfo(env, req, s) : undefined
@@ -83,7 +83,7 @@ export async function accountInfo(
         user: { ...user, hasPassword: !!flags?.hasPassword, recovered: !!flags?.recovered },
         connections,
         devices: deviceStatus(keys),
-        avatar: avatar && 'data:image/jpeg;base64,' + avatar,
+        avatar: avatar && 'data:' + avatar.type + ';base64,' + avatar.base64,
         card,
         admin,
       })

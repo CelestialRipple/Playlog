@@ -1,4 +1,4 @@
-import type { Source } from '../../lib/types'
+import { optionalAccountId, supportsImport, supportsScan, type Source } from '../../lib/types'
 import type { AccountInfo, Send } from './types'
 import { useT } from '../language'
 import { useState } from 'react'
@@ -26,7 +26,7 @@ export function ProviderPanel({
   const p = providers[source]
   const name = tr(p.name)
   const [history, showHistory] = useState(true)
-  const optionalId = source === 'xbox' || source === 'psn'
+  const optionalId = optionalAccountId(source)
   const run = (operation: string, extra = {}) =>
     send(
       { ...extra, action: 'connection', source, operation },
@@ -48,10 +48,10 @@ export function ProviderPanel({
         {info.user?.published ? tr('公开') : tr('私密')}
         {tr('主页。')}
       </p>
-      {item.configured && (source === 'steam' || source === 'epic') && (
+      {item.configured && supportsImport(source) && (
         <LocalImport source={source} uid={info.user!.id} published={!!info.user!.published} />
       )}
-      {item.configured && (source === 'steam' || source === 'psn' || source === 'xbox') && (
+      {item.configured && supportsScan(source) && (
         <ScanPanel uid={info.user!.id} connection={item} source={source} />
       )}
       {source === 'switch' && (
@@ -88,8 +88,11 @@ export function ProviderPanel({
             {nintendo && <Go href={nintendo}>{tr('再次打开')}</Go>}
           </Step>
           <form
+            method="post"
+            action="/api/account"
             onSubmit={async (e) => {
               const data = values(e)
+              e.currentTarget.reset()
               await run('save-history', data)
               authorize('')
             }}
@@ -113,11 +116,15 @@ export function ProviderPanel({
         </>
       ) : (
         <form
+          method="post"
+          action="/api/account"
           key={source}
           autoComplete="off"
           onSubmit={async (e) => {
             const form = e.currentTarget
             const data = values(e)
+            const credential = form.elements.namedItem('secret')
+            if (credential instanceof HTMLInputElement) credential.value = ''
             if (source === 'psn') data.psnMethod = psnMethod
             if (await run('save', data)) {
               form.reset()
@@ -169,7 +176,7 @@ export function ProviderPanel({
                 required
                 name="secret"
                 aria-label={psnMethod === 'refresh' ? 'Refresh Token' : tr(p.secret)}
-                autoComplete="new-password"
+                autoComplete="off"
                 placeholder={
                   source === 'psn' && psnMethod === 'npsso'
                     ? tr('粘贴完整 JSON 或 64 位 NPSSO')

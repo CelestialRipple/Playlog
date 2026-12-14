@@ -1,3 +1,4 @@
+import { cacheSeconds } from './sync-policy.ts'
 import 'server-only'
 import { epicArtwork } from './epic-files.ts'
 import type { Account } from './accounts.ts'
@@ -241,9 +242,11 @@ export function withLauncherGames(achievements: Game[], library: Game[]) {
   return [...games.values()]
 }
 
+export const epicHistoryKey = (account: Account) => keyFor('epic-games', account.id)
+
 export async function epicFeed(account: Account, snapshot: boolean, force = false): Promise<Feed> {
   const [result, imported, library] = await Promise.all([
-    sample<Game[]>(keyFor('epic-games', account.id), 3600, () => epicGames(account), {
+    sample<Game[]>(epicHistoryKey(account), cacheSeconds.history, () => epicGames(account), {
       snapshot,
       force,
     }),
@@ -266,7 +269,8 @@ export async function epicFeed(account: Account, snapshot: boolean, force = fals
     egdataCount: result.value?.length,
     launcherCount: library.value?.length,
     launcherImportedAt: library.at,
-    stale: !!result.stale || !!(result.at && result.at < Date.now() - 7200000),
+    stale:
+      !!result.stale || !!(result.at && result.at < Date.now() - 2 * cacheSeconds.history * 1000),
     failed: !!result.stale && !history.length,
   }
 }

@@ -1,3 +1,5 @@
+import { cacheSeconds } from '../lib/sync-policy.ts'
+import { Buffer } from 'node:buffer'
 import { requestLocale } from '../lib/locale.ts'
 import { accountRequest } from './members.ts'
 import { viewer } from './account/session.ts'
@@ -142,10 +144,13 @@ async function widget(uid: string, env: AppEnv, req: Request) {
           offline: en ? 'Offline' : '离线',
           unknown: en ? 'No recent activity' : '暂时没有动态',
         }[status.state]
+  safeJSON(message)
   const html =
     '<!doctype html><html lang="' +
     (en ? 'en-US' : 'zh-CN') +
-    '"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="120"><title>Playlog · ' +
+    '"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="' +
+    cacheSeconds.presence +
+    '"><title>Playlog · ' +
     uid +
     '</title><style>body{margin:0;font:600 15px system-ui;color:#684726}a{display:flex;align-items:center;gap:10px;padding:14px 18px;background:#fff9e9;border-radius:30px;box-shadow:0 4px #dfcba5;color:inherit;text-decoration:none}b{color:#167561}span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}i{background:' +
     (playing || app || status.state === 'online' ? '#21af82' : '#a49c8d') +
@@ -325,6 +330,22 @@ const worker = {
           )
         }
         if (media) {
+          const artwork = path.match(/^\/music\/([a-f0-9]{32})\.webp$/)
+          if (artwork) {
+            const row = await db(
+              env,
+              'SELECT k,value,updated FROM shelf WHERE k=?',
+              'archive-art-' + artwork[1],
+            ).first()
+            if (row)
+              return new Response(req.method === 'HEAD' ? null : Buffer.from(row.value, 'base64'), {
+                headers: {
+                  ...headers,
+                  'Content-Type': 'image/webp',
+                  'Cross-Origin-Resource-Policy': 'same-origin',
+                },
+              })
+          }
           const response = await env.ASSETS.fetch(req)
           const h = new Headers(response.headers)
           h.set('Cache-Control', 'private, no-store')

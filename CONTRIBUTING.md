@@ -8,7 +8,13 @@
 
 ## 本地开发
 
-使用 Node.js 24，先运行 `npm ci`。只改页面可以用 `npm run dev`。注册、登录和多人主页要用 `npm run cloud:dev`，需要 Wrangler 4。[本地管理员登录方法](cloud/README.md#本地运行) · [代码目录](docs/architecture.md)
+使用 Node.js 24，先运行 `npm ci`。只改页面可以用 `npm run dev`。注册、登录和多人主页要用 `npm run cloud:dev`，Wrangler 随项目依赖安装。[本地管理员登录方法](cloud/README.md#本地运行) · [代码目录](docs/architecture.md)
+
+### 用虚构数据复现界面问题
+
+运行 `npm run dev:mock`，打开 [127.0.0.1:3100](http://127.0.0.1:3100)。在左下角点「调试」，例如选 Switch、同步失败、夜晚、1000 款、部分完成，检查断线时游戏库还能否浏览。数量设为 0 可以检查空页面。按 Esc 收起面板，点「重置」恢复默认值。
+
+`dev/mock/` 是单独的本机开发应用。封面在启动时生成，预览选项保存在本机会话 Cookie 里。这里没有账号管理和真实授权接口。修改平台同步时请看[接入游戏平台](docs/adding-a-provider.md#接入游戏平台)，并用虚构的上游响应测试。
 
 ## 提交修改
 
@@ -28,7 +34,11 @@ npm run cloud:build
 
 ## Contributing in English
 
-Use Node.js 24 and run `npm ci`. Start the UI with `npm run dev`, or use `npm run cloud:dev` with Wrangler 4 for account changes. See the [Cloudflare guide](cloud/README.md#english-quick-start).
+Use Node.js 24 and run `npm ci`. Start the UI with `npm run dev`, or use `npm run cloud:dev` for account changes. Wrangler is included. See the [Cloudflare guide](cloud/README.md#english-quick-start).
+
+For a UI reproduction, run `npm run dev:mock` and open [127.0.0.1:3100](http://127.0.0.1:3100). Choose **Preview** in the lower left. Try Switch, Sync error, Night, 1000 games and Partial progress. Check that the library remains usable during the outage. Set the count to 0 to check the empty state. Press Esc to close the panel or choose **Reset** to restore the defaults.
+
+The separate app in `dev/mock/` generates local covers and stores preview choices in a session cookie. It has no account management routes. For changes to platform sync, see [Adding a game provider](docs/adding-a-provider.md).
 
 Keep each pull request focused. Include reproduction steps, a regression test with fictional records and the checks you ran. For UI changes, check mobile and desktop in both languages. Never attach real exports or credentials. [Report security issues privately](SECURITY.md).
 

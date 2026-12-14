@@ -56,7 +56,7 @@ export async function accountRequest(
     return privateReply({ ok: true })
   }
   if (action === 'shortcut') return manageShortcut(env, user.id, body)
-  if (action === 'avatar' && user.role === 'user') {
+  if (action === 'avatar') {
     await saveAvatar(env, user.id, body.image)
     return privateReply({ ok: true })
   }

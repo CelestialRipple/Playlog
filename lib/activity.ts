@@ -1,102 +1,108 @@
 import 'server-only'
 import { accountKey } from './identity.ts'
 export { accountKey }
-import { accounts } from './accounts.ts'
+import { accounts, type Account } from './accounts.ts'
 import { keyFor, sample } from './cache.ts'
-import { getPsnGames, getPsnPresence } from './consoles.ts'
-import { getXboxGames, getXboxPresence } from './xbox.ts'
-import { epicFeed } from './epic.ts'
-import { switchFeed } from './nintendo-history.ts'
 import { douban } from './douban.ts'
 import { localSteamEnabled } from './steam-client.ts'
-import { getSteamGames, getSteamPresence, steamTitle } from './steam.ts'
-import type { Activity, Feed, Game, Platform, Presence } from './types.ts'
+import { providers } from './providers/registry.ts'
+import type { Library, LiveReading } from './providers/contract.ts'
+import { cacheSeconds } from './sync-policy.ts'
+import { platforms, type Activity, type Feed, type Game, type Platform } from './types.ts'
 
-function empty(platform: Platform): Feed {
+const unknown = { state: 'unknown' } as const
+
+async function readLive(
+  platform: Platform,
+  account: Account,
+  snapshot: boolean,
+): Promise<LiveReading> {
+  const provider = providers[platform]
+  const read = provider.getPresence
+  if (!read || provider.canPoll?.(account) === false) return { presence: unknown }
+  if (provider.managesPresence) return read(account, snapshot)
+  const live = await sample(
+    keyFor(platform + '-status', accountKey(platform, account)),
+    cacheSeconds.presence,
+    async () => read(account),
+    { disk: false, snapshot },
+  )
+  const failed = !!live.stale || !!live.value?.failed
   return {
-    platform,
-    configured: false,
-    presence: { state: 'unknown' },
-    history: [],
-    stale: false,
-    failed: false,
+    ...live.value,
+    presence: failed ? unknown : (live.value?.presence ?? unknown),
+    checkedAt: live.at,
+    failed,
   }
+}
+
+// Preserve existing disk keys so upgrades can still display the last successful response.
+export async function readLibrary(
+  platform: Platform,
+  account: Account,
+  snapshot = false,
+  force = false,
+): Promise<Library> {
+  const provider = providers[platform]
+  if (provider.managesHistory) return provider.getHistory(account, { snapshot, force })
+  const prefix =
+    platform === 'steam'
+      ? localSteamEnabled()
+        ? 'steam-client-history'
+        : 'steam-web-history'
+      : platform + '-catalog'
+  const result = await sample<Game[]>(
+    keyFor(prefix, accountKey(platform, account)),
+    cacheSeconds.history,
+    async (previous) => {
+      const library = await provider.getHistory(account, { previous, force })
+      if (library.stale || library.failed) throw Error('History unavailable')
+      return library.history
+    },
+    { snapshot, force },
+  )
+  const history = result.value ?? []
+  return { history, stale: !!result.stale }
 }
 
 async function readPlatform(
   platform: Platform,
-  account: string,
-  presence: () => Promise<Presence>,
-  games: () => Promise<Game[]>,
+  account: Account | null,
   snapshot: boolean,
 ): Promise<Feed> {
-  if (!account) return empty(platform)
-  const [live, history] = await Promise.all([
-    sample(keyFor(platform + '-status', account), platform === 'xbox' ? 180 : 60, presence, {
-      disk: false,
-      snapshot,
-    }),
-    sample(
-      keyFor(
-        platform === 'steam'
-          ? localSteamEnabled()
-            ? 'steam-client-history'
-            : 'steam-web-history'
-          : platform + '-catalog',
-        account,
-      ),
-      900,
-      games,
-      { snapshot },
-    ),
+  if (!account)
+    return {
+      platform,
+      configured: false,
+      presence: unknown,
+      history: [],
+      stale: false,
+      failed: false,
+    }
+  const [live, library] = await Promise.all([
+    readLive(platform, account, snapshot),
+    readLibrary(platform, account, snapshot),
   ])
-  return {
+  const feed: Feed = {
+    ...library,
     platform,
     configured: true,
-    checkedAt: live.at,
-    presence: (!live.stale && live.value) || { state: 'unknown' },
-    history: platform === 'steam' ? (history.value || []).map(steamTitle) : history.value || [],
-    failed: Boolean(live.stale),
-    stale: Boolean(history.stale),
+    presence: live.presence,
+    checkedAt: live.checkedAt,
+    failed: !!live.failed || !!library.failed,
+    stale: !!library.stale,
   }
+  return providers[platform].present?.(feed, live.observed) ?? feed
 }
 
 export async function getActivity(
   snapshot = false,
   config?: Awaited<ReturnType<typeof accounts>>,
 ): Promise<Activity> {
-  const { steam, switch: nx, psn, xbox, epic, douban: films } = config || (await accounts())
-  const [valve, nintendoFeed, sony, ms, epicHistory, movies] = await Promise.all([
-    steam
-      ? readPlatform(
-          'steam',
-          accountKey('steam', steam),
-          () => getSteamPresence(steam),
-          () => getSteamGames(steam),
-          snapshot,
-        )
-      : empty('steam'),
-    nx ? switchFeed(nx, snapshot) : empty('switch'),
-    psn
-      ? readPlatform(
-          'psn',
-          accountKey('psn', psn),
-          () => getPsnPresence(psn),
-          () => getPsnGames(psn),
-          snapshot,
-        )
-      : empty('psn'),
-    xbox
-      ? readPlatform(
-          'xbox',
-          accountKey('xbox', xbox),
-          () => getXboxPresence(xbox),
-          () => getXboxGames(xbox),
-          snapshot,
-        )
-      : empty('xbox'),
-    epic ? epicFeed(epic, snapshot) : empty('epic'),
-    douban(films?.id, snapshot),
+  const settings = config ?? (await accounts())
+  const [feeds, movies] = await Promise.all([
+    Promise.all(platforms.map((p) => readPlatform(p, settings[p], snapshot))),
+    douban(settings.douban?.id, snapshot),
   ])
-  return { feeds: [valve, nintendoFeed, sony, ms, epicHistory], douban: movies }
+  return { feeds, douban: movies }
 }

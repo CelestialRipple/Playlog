@@ -27,6 +27,8 @@ type Scope = {
   config: Config
   canRefresh: boolean
   session?: Promise<{ accessToken: string; refreshToken: string }>
+  psnBinding?: string
+  transient: Set<string>
   lookups: number
 }
 const state = new AsyncLocalStorage<Scope>()
@@ -55,7 +57,19 @@ export function within<T>(
         ? null
         : unseal<Account | null>(env, 'provider/' + uid + '/' + row.provider, row.sealed)
   }
-  return state.run({ uid, overrides, env, config, canRefresh, lookups: 0 }, fn)
+  return state.run(
+    {
+      uid,
+      overrides,
+      env,
+      config,
+      canRefresh,
+      psnBinding: links.find((row) => row.provider === 'psn')?.sealed,
+      transient: new Set(),
+      lookups: 0,
+    },
+    fn,
+  )
 }
 type LinkRow = { provider: Source; sealed: string }
 export const linksFor = (env: Env, uid: string) =>
@@ -68,14 +82,29 @@ export async function changeAccount(source: Source, account: Account | null | un
   const { env, uid, config, overrides } = scope()
   if (account === undefined) throw Error('Unsupported')
   const context = 'provider/' + uid + '/' + source
+  const sealed = account ? seal(env, context, account) : ''
   await db(
     env,
     'INSERT INTO links (uid,provider,sealed,changed) VALUES(?,?,?,?) ON CONFLICT(uid,provider) DO UPDATE SET sealed=excluded.sealed,changed=excluded.changed',
     uid,
     source,
-    account ? seal(env, context, account) : '',
+    sealed,
     Date.now(),
   ).run()
+  if (source === 'psn') {
+    scope().psnBinding = sealed
+    const prior = config.psn
+    if (
+      prior &&
+      (!account || prior.revision !== account.revision || prior.secret !== account.secret)
+    ) {
+      await db(
+        env,
+        'DELETE FROM shelf WHERE k=?',
+        storageKey(keyFor('psn-session', prior.revision || prior.secret)),
+      ).run()
+    }
+  }
   config[source] = account
   overrides.add(source)
 }
@@ -93,6 +122,11 @@ export function scope() {
   const current = state.getStore()
   if (!current) throw Error('Missing runtime context')
   return current
+}
+// Keep transient access tokens out of public responses and catalog caches.
+export function protect(...values: (string | undefined)[]) {
+  const active = state.getStore()
+  if (active) for (const value of values) if (value) active.transient.add(value)
 }
 export async function accounts() {
   return scope().config
@@ -149,7 +183,7 @@ export async function sample<T>(
   try {
     const value = await loader(previous.value)
     const at = Date.now()
-    await put(key, JSON.stringify(value), at)
+    await put(key, safeJSON(value), at)
     return { value, at }
   } catch {
     return { ...previous, stale: true }
@@ -159,8 +193,9 @@ export async function sample<T>(
 // Fail closed if an upstream ever echoes a credential in an ostensibly public field.
 export function safeJSON(value: unknown) {
   const text = JSON.stringify(value)
-  const { config, env } = scope()
+  const { config, env, transient } = scope()
   const protectedValues = [
+    ...transient,
     env.WRITE_KEY,
     env.READ_KEY,
     env.SESSION_KEY,
@@ -168,7 +203,12 @@ export function safeJSON(value: unknown) {
   ]
   if (
     protectedValues.some(
-      (v) => v && v.length >= 8 && (text.includes(v) || text.includes(encodeURIComponent(v))),
+      (v) =>
+        v &&
+        v.length >= 8 &&
+        (text.includes(v) ||
+          text.includes(encodeURIComponent(v)) ||
+          text.includes(JSON.stringify(v).slice(1, -1))),
     )
   )
     throw Error('Unsafe response')

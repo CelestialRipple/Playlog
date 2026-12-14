@@ -5,7 +5,8 @@ import { psnProgress } from '../lib/achievements.ts'
 import { https } from '../lib/games.ts'
 import type { Game, AwardIssue, AwardReport, ProgressMap } from '../lib/types.ts'
 
-export const providers = ['steam', 'psn', 'xbox'] as const
+import { platforms, supportsScan } from '../lib/types.ts'
+export const providers = platforms.filter(supportsScan)
 export type Provider = (typeof providers)[number]
 export const minute = 60000
 export const hour = 60 * minute

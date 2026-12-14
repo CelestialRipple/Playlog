@@ -158,7 +158,7 @@ export function Account() {
           <>
             <div className="port-welcome">
               <div className="port-person">
-                {!admin && <AvatarEditor image={info.avatar} busy={busy} send={send} />}
+                <AvatarEditor image={info.avatar} busy={busy} send={send} />
                 <div>
                   <Title variant="ribbon" color="app-teal">
                     <Leaf size={18} />

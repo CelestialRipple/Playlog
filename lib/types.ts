@@ -1,18 +1,54 @@
-export const livePlatforms = ['steam', 'switch', 'psn', 'xbox'] as const
-export type LivePlatform = (typeof livePlatforms)[number]
-export const platforms = [...livePlatforms, 'epic'] as const
-export type Platform = (typeof platforms)[number]
+// Public metadata only. Runtime adapters and credentials stay in lib/providers.
+export const capabilities = {
+  steam: { name: 'Steam', presence: true, history: true, achievements: 'scan', localImport: true },
+  switch: {
+    name: 'Switch',
+    presence: true,
+    history: true,
+    achievements: 'none',
+    localImport: false,
+  },
+  psn: { name: 'PSN', presence: true, history: true, achievements: 'scan', localImport: false },
+  xbox: { name: 'Xbox', presence: true, history: true, achievements: 'scan', localImport: false },
+  epic: {
+    name: 'Epic',
+    presence: false,
+    history: true,
+    achievements: 'catalog',
+    localImport: true,
+  },
+} as const
 
-export const labels: Record<Platform, string> = {
-  steam: 'Steam',
-  switch: 'Switch',
-  psn: 'PSN',
-  xbox: 'Xbox',
-  epic: 'Epic',
+export type Platform = keyof typeof capabilities
+type WithCapability<K extends keyof (typeof capabilities)[Platform], V> = {
+  [P in Platform]: (typeof capabilities)[P][K] extends V ? P : never
+}[Platform]
+export type LivePlatform = WithCapability<'presence', true>
+export type ScanPlatform = WithCapability<'achievements', 'scan'>
+export const platforms = Object.keys(capabilities) as Platform[]
+export function hasPresence(platform: Platform): platform is LivePlatform {
+  return capabilities[platform].presence
 }
+export const livePlatforms = platforms.filter(hasPresence)
+export const catalogPlatforms = platforms.filter(
+  (p): p is Exclude<Platform, LivePlatform> => !hasPresence(p),
+)
+export const labels = Object.fromEntries(platforms.map((p) => [p, capabilities[p].name])) as Record<
+  Platform,
+  string
+>
 
 export const sources = ['psn', 'xbox', 'switch', 'steam', 'epic', 'douban'] as const
 export type Source = (typeof sources)[number]
+export function optionalAccountId(source: Source) {
+  return source === 'xbox' || source === 'psn'
+}
+export function supportsScan(source: Source): source is ScanPlatform {
+  return source !== 'douban' && capabilities[source].achievements === 'scan'
+}
+export function supportsImport(source: Source): source is WithCapability<'localImport', true> {
+  return source !== 'douban' && capabilities[source].localImport
+}
 export type ConnectionInfo = {
   source: Source
   configured: boolean
@@ -138,7 +174,10 @@ export function visibleApp(event: AppEvent | undefined, now: number) {
     return { device: event.device, app: event.app, at: new Date(event.at).toISOString() }
 }
 export type Entry = Game | Movie | Song
-export type Presence = { state: 'online' | 'offline' | 'playing' | 'away' | 'unknown'; current?: Game }
+export type Presence = {
+  state: 'online' | 'offline' | 'playing' | 'away' | 'unknown'
+  current?: Game
+}
 
 export interface Feed {
   platform: Platform

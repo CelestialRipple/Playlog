@@ -17,6 +17,9 @@ async function loadArtwork() {
 // request must not interfere with the original covers or the 3D models.
 let shared: ReturnType<typeof loadArtwork> | undefined
 export function artwork() {
+  // The multi-user build has no site-wide atlas. Each profile supplies its own covers.
+  if (process.env.NEXT_PUBLIC_PLAYLOG_PORTAL === '1') return Promise.resolve(undefined)
+
   shared ??= loadArtwork().catch((error) => {
     shared = undefined
     throw error

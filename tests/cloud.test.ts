@@ -9,7 +9,10 @@ test('Worker manually rejects redirects instead of forwarding provider credentia
     return Response.redirect('https://example.test/another', 302)
   })
   await assert.rejects(
-    edgeFetch('https://example.test/game', { redirect: 'error', headers: { Authorization: 'test' } }),
+    edgeFetch('https://api.steampowered.com/game', {
+      redirect: 'error',
+      headers: { 'x-webapi-key': 'fake-test-value' },
+    }),
     /redirect refused/,
   )
   await assert.rejects(edgeFetch('http://example.test/game'), /Invalid upstream/)
@@ -18,7 +21,9 @@ test('Worker manually rejects redirects instead of forwarding provider credentia
 
 test('Public JSON fails closed when any provider echoes a private value', async () => {
   const env = {
-    PLATFORMS: JSON.stringify({ switch: { id: 'https://example.test/private', secret: 'fake-token' } }),
+    PLATFORMS: JSON.stringify({
+      switch: { id: 'https://example.test/private', secret: 'fake-token' },
+    }),
     READ_KEY: 'private-read-key',
     WRITE_KEY: 'private-write-key',
     SESSION_KEY: 'private-encryption-key',

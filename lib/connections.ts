@@ -1,101 +1,41 @@
 import 'server-only'
-import { randomUUID } from 'node:crypto'
 import { accounts, changeAccount, connectionInfo, type Account } from './accounts.ts'
-import { exchangePsnLogin, authorize } from './psn-session.ts'
-import { getPsnGames, getPsnPresence } from './consoles.ts'
-import { verifyXbox } from './xbox.ts'
-import { connectHistory, switchFeed, importHistory, nintendoHistory } from './nintendo-history.ts'
-import { epicGames } from './epic.ts'
-import { getSteamPresence } from './steam.ts'
-import { switchPresence } from './games.ts'
+import { exchangePsnLogin } from './psn-session.ts'
+import { connectHistory, importHistory, nintendoHistory } from './nintendo-history.ts'
+import { providers } from './providers/registry.ts'
 import { request } from './http.ts'
 import { parseCollection, parseRss } from './movies.ts'
-import { sources, type Source } from './types.ts'
+import { optionalAccountId, sources, type Source } from './types.ts'
 
 import { InvalidConnection, psnInput } from './psn-input.ts'
 export { InvalidConnection }
 
 export function candidate(source: Source, rawId: unknown, rawSecret: unknown): Account {
   if ((source === 'switch' || source === 'douban') && rawSecret === undefined) rawSecret = ''
-  if ((source === 'psn' || source === 'xbox') && rawId === undefined) rawId = ''
+  if (optionalAccountId(source) && rawId === undefined) rawId = ''
   if (typeof rawId !== 'string' || typeof rawSecret !== 'string')
     throw new InvalidConnection('请填写连接信息。')
-  const input = rawId.trim()
-  const id =
-    source === 'steam'
-      ? input.match(/^https:\/\/steamcommunity\.com\/profiles\/(\d{17})(?:[/?#].*)?$/i)?.[1] ||
-        input
-      : input
+  const id = rawId.trim()
   const secret = rawSecret.trim()
-  const revision = randomUUID()
   if (source === 'douban') {
-    const user = id.match(/^https:\/\/(?:www|movie)\.douban\.com\/people\/([\w-]+)(?:\/.*)?$/)?.[1] || id
+    const user =
+      id.match(/^https:\/\/(?:www|movie)\.douban\.com\/people\/([\w-]+)(?:\/.*)?$/)?.[1] || id
     if (!/^[\w-]{1,80}$/.test(user)) throw new InvalidConnection('请输入豆瓣 ID 或个人主页链接。')
     return { id: user, secret: '' }
   }
-  if (source === 'epic') {
-    const profile =
-      id.match(
-        /^https:\/\/store\.epicgames\.com\/(?:[a-z-]+\/)?u\/([a-f0-9]{32})(?:\/[^?#]*)?(?:[?#].*)?$/i,
-      )?.[1] || id
-    if (!/^[a-f0-9]{32}$/i.test(profile))
-      throw new InvalidConnection('请填写 32 位 Epic 账号 ID 或 Epic 商店的个人档案链接。')
-    if (!/^[\x21-\x7e]{8,1024}$/.test(secret))
-      throw new InvalidConnection('请填写 egdata 项目 API Key。')
-    return { id: profile.toLowerCase(), secret }
-  }
-  if (source === 'switch') {
-    const key = id.match(
-      /^(?:https:\/\/nxapi-presence\.fancy\.org\.uk\/api\/presence\/)?([a-f0-9]{16})\/?$/i,
-    )?.[1]
-    if (!key) throw new InvalidConnection('请输入 nxapi 的公开状态链接或 16 位标识。')
-    return { id: 'https://nxapi-presence.fancy.org.uk/api/presence/' + key.toLowerCase(), secret: '' }
-  }
-  if (!/^[\x21-\x7e]{8,4096}$/.test(secret))
-    throw new InvalidConnection('请填写有效的密钥或令牌，不要包含空格。')
-  if (source === 'psn' && id && id !== 'me' && !/^\d{1,20}$/.test(id))
-    throw new InvalidConnection('请输入数字 Account ID，或留空使用本人账号。')
-  if (source === 'xbox' && id && !/^\d{1,20}$/.test(id))
-    throw new InvalidConnection('请输入数字 XUID，或留空使用本人账号。')
-  if (source === 'steam' && (!/^\d{17}$/.test(id) || !/^[a-f0-9]{32}$/i.test(secret)))
-    throw new InvalidConnection('请检查 17 位 SteamID 和 32 位 Web API Key。')
-  return { id: id || (source === 'psn' ? 'me' : ''), secret, revision }
+  return providers[source].parse(id, secret)
 }
 
 async function verify(source: Source, account: Account) {
-  if (source === 'switch') {
-    if (account.secret) {
-      const feed = await switchFeed(account, false)
-      if (feed.historyFailed)
-        throw new InvalidConnection('Nintendo Store 暂时无法同步，请检查登录授权。')
-    }
-    if (!account.id) return account
-    const data = await (await request(account.id)).json()
-    switchPresence(data, Date.now())
-  } else if (source === 'steam') {
-    await getSteamPresence(account)
-  } else if (source === 'epic') {
-    await epicGames(account)
-  } else if (source === 'douban') {
-    try {
-      const r = await request(`https://movie.douban.com/people/${account.id}/collect`)
-      parseCollection(await r.text(), '看过')
-    } catch {
-      const feed = await request(`https://www.douban.com/feed/people/${account.id}/interests?cat=movie`)
-      if (!parseRss(await feed.text()).length) throw new Error('No feed')
-    }
-  } else if (source === 'psn') {
-    const session = await authorize(account)
-    try {
-      await Promise.any([getPsnPresence(account), getPsnGames(account, true)])
-    } catch {
-      throw new InvalidConnection(
-        'PSN 已授权，但无法读取在线状态和游戏记录。请检查网络与账户隐私设置，查询本人时将 Account ID 留空。',
-      )
-    }
-    return { ...account, secret: session.refreshToken }
-  } else {
-    await verifyXbox(account)
+  if (source !== 'douban') return providers[source].verify(account)
+  try {
+    const r = await request(`https://movie.douban.com/people/${account.id}/collect`)
+    parseCollection(await r.text(), '看过')
+  } catch {
+    const feed = await request(
+      `https://www.douban.com/feed/people/${account.id}/interests?cat=movie`,
+    )
+    if (!parseRss(await feed.text()).length) throw new Error('No feed')
   }
   return account
 }

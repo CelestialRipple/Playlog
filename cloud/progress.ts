@@ -7,7 +7,14 @@ import { xboxProgress } from '../lib/games.ts'
 import { authorize } from './psn-session.ts'
 import { isTrophyOnly, summaryProgress } from '../lib/achievement-index.ts'
 import { getSteamCompletionist } from '../lib/steam.ts'
-import type { AwardIssue, Game, Progress, ProgressMap, Source } from '../lib/types.ts'
+import {
+  supportsScan,
+  type AwardIssue,
+  type Game,
+  type Progress,
+  type ProgressMap,
+  type Source,
+} from '../lib/types.ts'
 import { scanCatalog, progressIndexKey } from './catalog.ts'
 import { refreshHistory } from './catalog-sync.ts'
 import { db, member, one } from './secure.ts'
@@ -68,7 +75,7 @@ export async function rememberProgress(
 }
 
 export function supported(p: Source): p is Provider {
-  return p === 'steam' || p === 'psn' || p === 'xbox'
+  return supportsScan(p)
 }
 
 export async function scanStatus(p: Provider) {

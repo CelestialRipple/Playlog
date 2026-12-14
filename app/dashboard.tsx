@@ -1,4 +1,5 @@
 'use client'
+import { syncMs } from '../lib/sync-policy.ts'
 import { siteOwner } from '../lib/site-config.ts'
 
 import { useT } from './language'
@@ -98,7 +99,7 @@ function useActivity(initial: Activity) {
   const refresh = useCallback(() => read(), [read])
   useEffect(() => {
     const start = window.setTimeout(refresh, 0)
-    const timer = window.setInterval(refresh, 120000)
+    const timer = window.setInterval(refresh, syncMs.presence)
     document.addEventListener('visibilitychange', refresh)
     return () => {
       clearTimeout(start)
@@ -252,20 +253,30 @@ function viewHash() {
   return location.hash
 }
 
-export default function Dashboard({
-  overview,
-  initial,
-  canEdit,
-  music,
-}: {
+interface DashboardProps {
   overview?: ReactNode
   initial: Activity
   canEdit: boolean
   music: MusicLibrary
+}
+
+export default function Dashboard({ initial, ...props }: DashboardProps) {
+  const activity = useActivity(initial)
+  return <DashboardView {...props} activity={activity} />
+}
+
+export function DashboardView({
+  overview,
+  canEdit,
+  music,
+  activity,
+  lightHour,
+}: Omit<DashboardProps, 'initial'> & {
+  activity: ReturnType<typeof useActivity>
+  lightHour?: number
 }) {
   const tr = useT()
-
-  const { data, busy, initializing, refresh, read, failed } = useActivity(initial)
+  const { data, busy, initializing, refresh, read, failed } = activity
   const [detailed, setDetailed] = useState(false)
   const [turn, setTurn] = useState(0)
   const [filmTurn, setFilmTurn] = useState(0)
@@ -328,6 +339,7 @@ export default function Dashboard({
         <Navigation page={page} canEdit={canEdit} search={() => setOverlay('search')} />
         {home && (
           <Lounge
+            lightHour={lightHour}
             feeds={feeds}
             loading={initializing}
             app={failed ? undefined : data.app}

@@ -120,6 +120,8 @@ export function AccessForm({
         </p>
       )}
       <form
+        method="post"
+        action="/api/account"
         onSubmit={async (e) => {
           const data = values(e)
           const action = setup ? 'bootstrap' : password ? 'password' : sent ? 'verify' : 'send'

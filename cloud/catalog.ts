@@ -2,6 +2,9 @@ import {
   type Activity,
   type MusicLibrary,
   livePlatforms as platforms,
+  catalogPlatforms,
+  supportsScan,
+  type ScanPlatform,
   type LivePlatform,
   type Source,
   type Game,
@@ -17,18 +20,51 @@ import { readLive } from './status.ts'
 import { isTrophyOnly, mergeTrophyOnly } from '../lib/achievement-index.ts'
 import { withSteamPlays } from '../lib/steam-import.ts'
 import type { ProgressIndex } from './progress.ts'
-import { mergeSwitch } from '../lib/nintendo-history.ts'
-import { epicFeed } from '../lib/epic.ts'
+import { providers } from '../lib/providers/registry.ts'
+import { syncMs } from '../lib/sync-policy.ts'
 export { accountKey }
 
 declare const __INITIAL__: string
 
 const base: Activity & { music?: MusicLibrary } = JSON.parse(__INITIAL__)
 
+// An operator can move an existing public shelf without transferring login material.
+// A connection (including an explicit disconnect) always supersedes its archive.
+function archived(source: Source) {
+  return original(source) && !scope().config[source]
+}
+function archivedFeed(platform: Feed['platform'], history: Game[]): Feed {
+  return {
+    platform,
+    history,
+    configured: false,
+    historyImported: true,
+    presence: unknownPresence,
+    stale: false,
+    failed: false,
+  }
+}
+
 // Fast first reel while live providers are loading. Never revive a disconnected source.
 export async function opening() {
-  const local = await lookup('music-import')
-  const seed = scope().uid === owner ? base.music : undefined
+  const own = scope().uid === owner
+  const data = await rows(
+    own ? ['music-import', 'archive-preview-v1', 'archive-music-v1'] : ['music-import'],
+  )
+  const local = data.get('music-import')
+  const preview = data.get('archive-preview-v1')
+  const catalog: (Activity & { bindings?: Partial<Record<Source, string>> }) | undefined =
+    preview && JSON.parse(preview.value)
+  const matches = (p: LivePlatform | 'douban') =>
+    scope().config[p]
+      ? catalog?.bindings?.[p] === catalogKey(p, p === 'douban' ? 'movies' : 'games')
+      : archived(p)
+  const archivedMusic = data.get('archive-music-v1')
+  const seed: MusicLibrary | undefined = archivedMusic
+    ? JSON.parse(archivedMusic.value)
+    : own
+      ? base.music
+      : undefined
   const music = local
     ? {
         tracks: mergeSongs(seed?.tracks || [], JSON.parse(local.value)),
@@ -36,7 +72,10 @@ export async function opening() {
       }
     : seed
   const counts = new Map<string, number>()
-  const films = baseFilms()
+  const films =
+    catalog && matches('douban')
+      ? { ...catalog.douban, configured: !!scope().config.douban }
+      : baseFilms()
   const movies = films.movies.filter((m) => {
     const n = counts.get(m.action) || 0
     counts.set(m.action, n + 1)
@@ -46,8 +85,9 @@ export async function opening() {
     music: music || { tracks: [] },
     initial: {
       feeds: platforms.map((p) => {
-        const f = fallback(p)
-        return { ...f, history: f.history.slice(0, 6) }
+        const history = matches(p) && catalog?.feeds.find((f) => f.platform === p)?.history
+        const f = history && archived(p) ? archivedFeed(p, history) : fallback(p)
+        return { ...f, history: (history || f.history).slice(0, 6) }
       }),
       douban: { ...films, movies },
     },
@@ -108,7 +148,7 @@ export async function getStatuses() {
   })
 }
 
-export function progressIndexKey(p: 'steam' | 'psn' | 'xbox') {
+export function progressIndexKey(p: ScanPlatform) {
   return catalogKey(p, 'achievement-index')
 }
 
@@ -122,13 +162,20 @@ async function readFeeds(selected: readonly LivePlatform[], all = false) {
   const steam = scope().config.steam
   const imports = steam && keyFor('import-steam', steam.id)
   if (imports && selected.includes('steam')) keys.push(imports)
-  for (const p of ['steam', 'psn', 'xbox'] as const)
+  for (const p of platforms.filter(supportsScan))
     if (scope().config[p] && selected.includes(p)) keys.push(progressIndexKey(p))
-  if (all) keys.push(catalogKey('douban', 'movies'))
+  if (all) {
+    keys.push(catalogKey('douban', 'movies'))
+    for (const source of [...selected, 'douban', ...catalogPlatforms] as const) {
+      if (archived(source)) keys.push('archive-v1-' + source)
+    }
+  }
   const records = await rows([...keys, progressKey()])
   const index = records.get(progressKey())
   const progress: ProgressMap = index ? JSON.parse(index.value).progress : {}
   const feeds: Feed[] = selected.map((p) => {
+    const archive = records.get('archive-v1-' + p)
+    if (archive) return archivedFeed(p, JSON.parse(archive.value))
     const seed = fallback(p)
     const live = records.get(catalogKey(p, 'live'))
     const games = records.get(catalogKey(p, 'games'))
@@ -141,7 +188,7 @@ async function readFeeds(selected: readonly LivePlatform[], all = false) {
     if (games && p === 'psn') history = history.concat(seed.history.filter(isTrophyOnly))
     const added = p === 'steam' && imports && records.get(imports)
     if (added) history = withSteamPlays(history, JSON.parse(added.value))
-    if (p !== 'switch') {
+    if (supportsScan(p)) {
       const saved = records.get(progressIndexKey(p))
       const stats: ProgressIndex | undefined = saved && JSON.parse(saved.value)
       const showcase = new Set(stats?.showcase)
@@ -185,20 +232,20 @@ async function readFeeds(selected: readonly LivePlatform[], all = false) {
           stats?.extra ? undefined : stats?.visible,
         )
     }
-    if (p === 'switch' && observed?.length) history = mergeSwitch(history, observed)
-    return {
+    const feed: Feed = {
       ...seed,
       history,
       presence,
       checkedAt,
       failed,
-      stale: !!games && games.updated < Date.now() - 12 * 3600000,
+      stale: !!games && games.updated < Date.now() - 2 * syncMs.history,
     }
+    return providers[p].present?.(feed, observed) ?? feed
   })
   return { feeds, records }
 }
 
-export async function scanCatalog(p: 'steam' | 'psn' | 'xbox') {
+export async function scanCatalog(p: ScanPlatform) {
   const { feeds, records } = await readFeeds([p])
   const saved = records.get(progressIndexKey(p))
   const index: ProgressIndex = saved ? JSON.parse(saved.value) : { progress: {} }
@@ -207,19 +254,30 @@ export async function scanCatalog(p: 'steam' | 'psn' | 'xbox') {
 
 export async function getActivity() {
   const { feeds, records } = await readFeeds(platforms, true)
-  const epic = scope().config.epic
-  if (epic) {
-    const feed = await epicFeed(epic, true)
-    feed.stale = !!feed.libraryUpdatedAt && feed.libraryUpdatedAt < Date.now() - 12 * 3600000
-    feeds.push(feed)
+  for (const platform of catalogPlatforms) {
+    const account = scope().config[platform]
+    if (account) {
+      const data = await providers[platform].getHistory(account, { snapshot: true })
+      feeds.push({
+        platform,
+        configured: true,
+        presence: unknownPresence,
+        stale: false,
+        failed: false,
+        ...data,
+      })
+    } else {
+      const archive = records.get('archive-v1-' + platform)
+      if (archive) feeds.push(archivedFeed(platform, JSON.parse(archive.value)))
+    }
   }
-  const movies = records.get(catalogKey('douban', 'movies'))
+  const movies = records.get('archive-v1-douban') ?? records.get(catalogKey('douban', 'movies'))
   const douban = movies
     ? {
         ...baseFilms(),
         movies: JSON.parse(movies.value) as Movie[],
         updatedAt: movies.updated,
-        stale: movies.updated < Date.now() - 86400000,
+        stale: !!scope().config.douban && movies.updated < Date.now() - 2 * syncMs.movies,
       }
     : baseFilms()
   return { feeds, douban: { ...douban, total: douban.movies.length } }

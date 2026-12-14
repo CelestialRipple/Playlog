@@ -1,5 +1,5 @@
 import { publicSettings } from './project.ts'
-import { resolve, basename } from 'node:path'
+import { resolve, basename, dirname } from 'node:path'
 import { build } from 'esbuild'
 export async function bundle(snapshot: unknown, outfile: string) {
   const adapters: Record<string, string> = {
@@ -33,13 +33,12 @@ export async function bundle(snapshot: unknown, outfile: string) {
       {
         name: 'cloud-bindings',
         setup(b) {
-          b.onResolve(
-            { filter: /^\.\/(accounts|activity|steam-client|psn-session|cache)\.ts$/ },
-            (args) => {
-              if (args.resolveDir === resolve('lib'))
-                return { path: resolve('cloud', adapters[basename(args.path)]) }
-            },
-          )
+          b.onResolve({ filter: /^\.\.?\/.*\.ts$/ }, (args) => {
+            const target = resolve(args.resolveDir, args.path)
+            const adapter = adapters[basename(target)]
+            if (adapter && dirname(target) === resolve('lib'))
+              return { path: resolve('cloud', adapter) }
+          })
         },
       },
     ],

@@ -32,7 +32,8 @@ function environment(source: Source): Account | null {
       const secret = value('OPENXBL_API_KEY')
       return secret ? { id: value('XBOX_XUID'), secret } : null
     }
-    default: {
+    case 'switch':
+    case 'douban': {
       const id = value(source === 'switch' ? 'NXAPI_PRESENCE_URL' : 'DOUBAN_USER_ID')
       return id ? { id, secret: '' } : null
     }

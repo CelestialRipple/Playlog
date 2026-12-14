@@ -16,7 +16,10 @@ export function island(path: string | null) {
 export function portrait(uid?: string) {
   return uid && uid !== siteOwner
     ? { className: 'member-portrait', src: '/api/u/' + uid + '/avatar' }
-    : { className: 'owner-portrait', src: '/sprout.svg' }
+    : {
+        className: 'owner-portrait',
+        src: hosted ? '/api/u/' + siteOwner + '/avatar' : '/sprout.svg',
+      }
 }
 export function apiPath(endpoint: string) {
   const uid = island(location.pathname)

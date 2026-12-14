@@ -1,3 +1,4 @@
+import { cacheSeconds } from './sync-policy.ts'
 import 'server-only'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { InvalidConnection } from './psn-input.ts'
@@ -223,7 +224,7 @@ async function fetchHistory(secret: string, previous?: Game[]) {
 export function nintendoHistory(account: Account, snapshot: boolean, force = false) {
   return sample<Game[]>(
     keyFor('nintendo-history-' + historyLocale, account.revision || account.secret),
-    3600,
+    cacheSeconds.history,
     (previous) => fetchHistory(account.secret, previous),
     { snapshot, force },
   )
@@ -262,23 +263,33 @@ export async function switchFeed(account: Account, snapshot: boolean): Promise<F
     account.id ? nintendo(account.id, snapshot) : undefined,
     account.secret ? nintendoHistory(account, snapshot) : undefined,
   ])
-  const active = past?.value || account.imported || []
-  const games = mergeSwitch(active, status?.history || [])
-  const current = status?.presence.current
-  const match = current && active.find((g) => sameTitle(g, current))
+  return switchActivity(
+    {
+      platform: 'switch',
+      configured: true,
+      historyConnected: !!account.secret || !!account.imported,
+      historyImported: !!account.imported,
+      historyFailed: !!past?.stale,
+      presence: status?.presence || { state: 'unknown' },
+      checkedAt: status?.checkedAt,
+      failed: !!status?.failed,
+      stale: !!past?.stale,
+      history: past?.value || account.imported || [],
+    },
+    status?.history,
+  )
+}
+
+export function switchActivity(feed: Feed, observed: Game[] = []): Feed {
+  const current = feed.presence.current
+  const match = current && feed.history.find((g) => sameTitle(g, current))
   return {
-    platform: 'switch',
-    configured: true,
-    historyConnected: !!account.secret || !!account.imported,
-    historyImported: !!account.imported,
-    historyFailed: !!past?.stale,
+    ...feed,
     presence: match
       ? { state: 'playing', current: { ...match, date: current?.date } }
-      : status?.presence || { state: 'unknown' },
-    checkedAt: status?.checkedAt,
-    failed: !!status?.failed,
-    stale: !!status?.stale || !!past?.stale,
-    history: games,
+      : feed.presence,
+    history: mergeSwitch(feed.history, observed),
+    stale: feed.stale || feed.failed,
   }
 }
 

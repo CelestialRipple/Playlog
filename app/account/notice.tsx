@@ -77,6 +77,8 @@ export function RegistrationNotice({ onAccept }: { onAccept: () => void }) {
       </div>
       <NoticeContent />
       <form
+        method="post"
+        action="/api/account"
         onSubmit={(event) => {
           event.preventDefault()
           if (!checked) return

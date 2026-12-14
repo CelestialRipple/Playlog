@@ -34,6 +34,8 @@ export function Admin({ info, send, upload }: { info: AccountInfo; send: Send; u
       <Section title={tr('注册设置')}>
         <p>{info.open ? tr('当前允许新用户注册。') : tr('当前已关闭注册，已有用户仍可登录。')}</p>
         <form
+          method="post"
+          action="/api/account"
           onSubmit={async (e) => {
             const form = e.currentTarget
             const data = values(e)
@@ -160,6 +162,8 @@ export function Admin({ info, send, upload }: { info: AccountInfo; send: Send; u
           </p>
         </details>
         <form
+          method="post"
+          action="/api/account"
           onSubmit={async (e) => {
             const form = e.currentTarget
             const data = { ...values(e), port }

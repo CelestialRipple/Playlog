@@ -81,11 +81,13 @@ function poster(canvas: HTMLCanvasElement, screen: HTMLElement) {
 }
 
 export default function Lounge({
+  lightHour,
   feeds,
   app,
   loading,
   open,
 }: {
+  lightHour?: number
   feeds: Feed[]
   app?: AppEvent
   loading: boolean
@@ -190,12 +192,13 @@ export default function Lounge({
     }
   }, [])
   useEffect(() => {
-    room.current?.update(state.mode, paused)
-  }, [state.mode, paused, ready])
+    room.current?.update(state.mode, paused, lightHour)
+  }, [state.mode, paused, ready, lightHour])
 
   const posterMode = staticRoom ? state.mode : null
   const background = (tall: boolean) => {
-    const still = (mode: Mode | null) => 'url(' + roomPoster(mode, tall, !!dark) + ')'
+    const night = lightHour === undefined ? !!dark : daylight(0, lightHour).night
+    const still = (mode: Mode | null) => 'url(' + roomPoster(mode, tall, night) + ')'
     return posterMode ? still(posterMode) + ', ' + still(null) : still(null)
   }
   return (

@@ -56,7 +56,10 @@ export async function saveAvatar(env: Env, uid: string, image: unknown) {
 
 export async function readAvatar(env: Env, uid: string) {
   const row = await one<{ v: string }>(env, 'SELECT v FROM site WHERE k=?', 'avatar:' + uid)
-  return row?.v
+  if (!row?.v) return
+  // Existing site artwork may be imported directly by the operator. Browser uploads remain JPEG thumbnails.
+  if (row.v.startsWith('avif:')) return { type: 'image/avif', base64: row.v.slice(5) }
+  return { type: 'image/jpeg', base64: row.v }
 }
 
 export async function avatarResponse(env: Env, uid: string, head: boolean) {
@@ -71,7 +74,7 @@ export async function avatarResponse(env: Env, uid: string, head: boolean) {
       status: 302,
       headers: { ...headers, Location: '/sprout.svg' },
     })
-  return new Response(head ? null : Buffer.from(data, 'base64'), {
-    headers: { ...headers, 'Content-Type': 'image/jpeg' },
+  return new Response(head ? null : Buffer.from(data.base64, 'base64'), {
+    headers: { ...headers, 'Content-Type': data.type },
   })
 }

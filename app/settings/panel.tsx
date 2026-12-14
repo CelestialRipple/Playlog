@@ -21,7 +21,7 @@ import {
 import { SiDouban } from 'react-icons/si'
 import NintendoLogin from './nintendo-login'
 import { PlatformIcon } from '../ui'
-import { sources, type ConnectionInfo, type Source } from '../../lib/types'
+import { optionalAccountId, sources, type ConnectionInfo, type Source } from '../../lib/types'
 
 const providers = {
   psn: {
@@ -100,12 +100,13 @@ function activeSource() {
   return sources.find((source) => '#' + source === location.hash) || 'psn'
 }
 
-type Action = 'test' | 'save' | 'disconnect' | 'restore'
+type Action = 'test' | 'save' | 'disconnect' | 'restore' | 'refresh-history'
 const success: Record<Action, string> = {
   test: '验证通过，平台接口可用。',
   save: '已连接并保存。返回总览即可同步。',
   disconnect: '已断开，Playlog 将停止读取此平台。',
   restore: '已恢复初始配置。',
+  'refresh-history': '历史记录已刷新。',
 }
 
 function ConnectionForm({
@@ -119,7 +120,7 @@ function ConnectionForm({
 
   const { source, configured, custom, fallback } = info
   const p = providers[source]
-  const optional = source === 'psn' || source === 'xbox'
+  const optional = optionalAccountId(source)
   const [psnMethod, setPsnMethod] = useState<'npsso' | 'refresh'>('npsso')
   const npsso = source === 'psn' && psnMethod === 'npsso'
   const ref = useRef<HTMLFormElement>(null)
@@ -213,6 +214,17 @@ function ConnectionForm({
         )}
       </div>
       <p className="capabilities">{tr(p.about)}</p>
+      {configured && source !== 'switch' && source !== 'douban' && (
+        <Button
+          size="small"
+          disabled={!!busy}
+          loading={busy === 'refresh-history'}
+          onClick={() => send('refresh-history')}
+          icon={<RotateCcw size={16} />}
+        >
+          {tr('刷新历史')}
+        </Button>
+      )}
       {source === 'switch' && (
         <NintendoLogin
           connected={!!info.historyConnected}
@@ -328,17 +340,15 @@ function ConnectionForm({
           <div className="confirm-connect">
             <p>
               {confirm === 'disconnect'
-                  ? tr('停止同步并移除网页保存的配置？这不会撤销平台端授权。')
-                  : tr('移除网页配置并恢复本机的默认连接？')}
+                ? tr('停止同步并移除网页保存的配置？这不会撤销平台端授权。')
+                : tr('移除网页配置并恢复本机的默认连接？')}
             </p>
             <button type="button" onClick={() => setConfirm(undefined)}>
               {tr('取消')}
             </button>
             <button type="button" className="warning" onClick={() => send(confirm)}>
               {tr('确认')}
-              {confirm === 'disconnect'
-                  ? tr('断开')
-                  : tr('恢复')}
+              {confirm === 'disconnect' ? tr('断开') : tr('恢复')}
             </button>
           </div>
         ) : (

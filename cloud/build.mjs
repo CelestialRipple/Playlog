@@ -69,6 +69,7 @@ try {
     'app/music.tsx',
     'app/page-list.tsx',
     'lib/types.ts',
+    'lib/sync-policy.ts',
     'lib/gamecard.ts',
     'lib/designer.ts',
     'lib/password-proof.ts',
@@ -173,7 +174,7 @@ export default function Page() {return ${markup}}`,
   Referrer-Policy: no-referrer
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' https: data:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' https: data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
 `,
   )
   // Always start from an empty catalog. Connect accounts via /account.

@@ -23,6 +23,21 @@ import { focalRow, scrollPose, visibleRows } from '../app/collection/timeline-mo
 import { createPile } from '../app/collection/pile-world.ts'
 import { sizeOf, tank, hitTest, type Piece } from '../app/collection/pile-layout.ts'
 import { shell } from '../app/collection/models.ts'
+import { artwork } from '../app/collection/cover-sheet.ts'
+
+test('多人版只使用当前玩家的封面，不请求全站缩略图', async (t) => {
+  const original = process.env.NEXT_PUBLIC_PLAYLOG_PORTAL
+  t.after(() => {
+    if (original === undefined) delete process.env.NEXT_PUBLIC_PLAYLOG_PORTAL
+    else process.env.NEXT_PUBLIC_PLAYLOG_PORTAL = original
+  })
+  process.env.NEXT_PUBLIC_PLAYLOG_PORTAL = '1'
+  const network = t.mock.method(globalThis, 'fetch', async () => {
+    throw Error('Unexpected request')
+  })
+  assert.equal(await artwork(), undefined)
+  assert.equal(network.mock.callCount(), 0)
+})
 
 test('唱片从轴心逐张起飞，旋转一圈并准确落回包括屏外行在内的全部位置', () => {
   assert.equal(vinylDelay(0), 0)

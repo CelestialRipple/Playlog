@@ -35,6 +35,8 @@ export function validate(dir) {
       )
         throw Error('Credential detected in deployment output')
       if (
+        data.includes('playlog_mock_view') ||
+        data.includes('mock-dock') ||
         data.includes('connections.enc') ||
         data.includes('.playlog.key') ||
         data.includes('STEAM_WEB_API_KEY') ||

@@ -18,6 +18,14 @@
 
 Cloudflare 请求从 `cloud/worker.ts` 进入。`cloud/runtime.ts` 把授权和缓存限制在当前用户范围内。`cloud/catalog.ts` 读取已保存的记录，`cloud/catalog-sync.ts` 判断何时更新、如何分页，并写回新数据。成就补全单独由 `cloud/progress.ts` 调度。
 
+## 平台与缓存
+
+[接入指南](adding-a-provider.md#接入游戏平台)介绍怎样新增平台。`lib/types.ts` 中的 `capabilities` 可供界面读取。`lib/providers/registry.ts` 只在服务端加载，连接验证、游戏库、状态、成就和详情都从这里找到对应实现。
+
+两种部署从 `lib/sync-policy.ts` 读取时间间隔。在线状态缓存 2 分钟，游戏历史 6 小时，豆瓣 12 小时，按需查询的成就详情缓存 30 分钟。`cacheSeconds` 用于按秒计时的缓存，`syncMs` 用于浏览器定时器和数据库时间戳。
+
+缓存到期后由请求或调度任务触发更新。单人版用 `lib/cache.ts` 合并同时到达的请求。Cloudflare 用 D1 协调多个请求，每轮自动刷新最多处理一个到期的库，分批补全成就。同步失败时保留上次成功读取的历史，过期的在线状态不能当成仍在游戏中。
+
 ## 一次账号请求
 
 `cloud/members.ts` 处理 `/api/account`。检查请求时先看 `cloud/account/` 里对应的模块。
