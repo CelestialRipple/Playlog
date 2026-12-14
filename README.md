@@ -9,6 +9,7 @@
   <a href="#deploy-to-cloudflare">Deploy to Cloudflare</a> ·
   <a href="#run-locally">Run locally</a> ·
   <a href="#docker-compose">Docker</a> ·
+  <a href="https://linux.do/">LINUX DO Community</a> ·
   <a href="README.zh-CN.md">简体中文</a>
 </p>
 
@@ -90,8 +91,10 @@ To work on the UI without a platform account, run `npm ci` and `npm run dev:mock
 
 Start with the [project map](docs/architecture.md) and [contribution guide](CONTRIBUTING.md). Please [report security issues privately](SECURITY.md).
 
+## Community links
+
+[LINUX DO Community](https://linux.do/) (Chinese)
+
+## License
+
 Playlog is licensed under [AGPL-3.0-only](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for fonts, icons and other assets.
-
-## Community
-
-[LINUX DO](https://linux.do/) (Chinese)

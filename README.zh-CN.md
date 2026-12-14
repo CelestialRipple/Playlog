@@ -9,6 +9,7 @@
   <a href="#部署到-cloudflare">部署到 Cloudflare</a> ·
   <a href="#本机运行">本机运行</a> ·
   <a href="#docker-compose">Docker</a> ·
+  <a href="https://linux.do/">LINUX DO 社区</a> ·
   <a href="README.md">English</a>
 </p>
 
@@ -90,8 +91,10 @@ docker compose --env-file .env.local up --build -d
 
 欢迎提交修复。开始前可以看看[项目结构](docs/architecture.md)和[贡献指南](CONTRIBUTING.md)。涉及授权、隐私或账号隔离的问题，请按[安全说明](SECURITY.md)私下报告。
 
+## 友情链接
+
+[LINUX DO 社区](https://linux.do/)
+
+## 许可证
+
 Playlog 的代码使用 [AGPL-3.0-only](LICENSE)。字体、图标与其他素材见[第三方声明](THIRD_PARTY_NOTICES.md)。
-
-## 社区交流
-
-[LINUX DO](https://linux.do/)
