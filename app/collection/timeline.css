@@ -1,0 +1,260 @@
+.timeline {
+  --step: clamp(164px, 21svh, 194px);
+  --stamp: 114px;
+  --reach: min(88%, calc(var(--step) * 1.64));
+  --thread: #54b39c;
+  width: min(100%, 810px);
+  margin-inline: auto;
+}
+.island-page:has(.timeline)
+  .wallpaper:is([data-wallpaper='coffee-break'], [data-wallpaper='sweet-corner']) {
+  opacity: 0.16;
+}
+.timeline > .heading {
+  margin-bottom: 40px;
+}
+.timeline-jump,
+.timeline-end {
+  background: var(--paper);
+  color: #745b40;
+  border: 1px solid #e9dec1;
+  border-radius: 50px;
+  padding: 9px 16px;
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: var(--depth);
+}
+.timeline-jump {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.timeline-jump svg {
+  width: 17px;
+  height: 17px;
+  color: var(--accent);
+}
+.timeline-jump:focus-within,
+.timeline-jump:hover {
+  outline: 3px solid var(--honey);
+}
+.timeline-jump select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+.timeline-track {
+  position: relative;
+  padding: 0;
+  margin: 0;
+  height: calc(var(--count) * var(--step));
+  list-style: none;
+  overflow-anchor: none;
+}
+.timeline-track > li {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(var(--row) * var(--step));
+  height: var(--step);
+}
+.timeline-track::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--step) / 2) auto 0 50%;
+  transform: translateX(-50%);
+  width: 9px;
+  /* Limit the gradient to one stitch. A full-height repeating gradient over
+     thousands of rows makes WebKit repaint an expensive pattern on scroll. */
+  background:
+    linear-gradient(to bottom, #fffbe8c2 0 6px, transparent 6px) center top / 2px 13px repeat-y,
+    var(--thread);
+  box-shadow:
+    inset -2px 0 #15877455,
+    0 0 0 3px #fffdf4;
+}
+.moment {
+  --focus: 0;
+  --turn: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--stamp);
+  grid-template-rows: 100%;
+  align-items: center;
+  width: calc(50% + var(--stamp) / 2);
+  height: 100%;
+  touch-action: pan-y pinch-zoom;
+  border-radius: 32px;
+}
+[data-side='right'] .moment {
+  margin-left: auto;
+  grid-template-columns: var(--stamp) minmax(0, 1fr);
+}
+[data-side='right'] .moment-model {
+  grid-column: 2;
+  grid-row: 1;
+}
+.moment time {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 5px 0;
+  background: var(--paper);
+  border: 3px solid var(--paper);
+  color: #816549;
+  font:
+    850 15px/1.25 Nunito,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.4px;
+  border-radius: 32px;
+  box-shadow:
+    0 3px 0 #dfcfad,
+    0 6px 12px #864f120e;
+  transform: scale(calc(0.94 + var(--focus) * 0.1));
+}
+.moment time::before {
+  content: '';
+  position: absolute;
+  right: calc(100% - 2px);
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  transform: rotate(45deg);
+  border-radius: 2px;
+}
+[data-side='right'] .moment time::before {
+  right: auto;
+  left: calc(100% - 2px);
+}
+.moment[data-current] time {
+  background: #228f79;
+  box-shadow:
+    0 3px 0 #bbd4b5,
+    0 6px 12px #46621a17;
+  color: #fffef1;
+}
+.moment[data-current] time::before {
+  background: var(--paper);
+  z-index: -1;
+  right: calc(100% + 1px);
+}
+[data-side='right'] .moment[data-current] time::before {
+  right: auto;
+  left: calc(100% + 1px);
+}
+.moment:focus-visible time,
+.moment:hover time {
+  outline: 3px solid var(--honey);
+}
+.moment-model {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  width: var(--reach);
+  height: calc(var(--step) * 1.28);
+  justify-self: center;
+  transform: scale(calc(0.84 + var(--focus) * 0.27));
+}
+.moment-model .collectible {
+  min-width: 0;
+  min-height: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  aspect-ratio: auto;
+  overflow: visible;
+  height: 89%;
+}
+.moment-model .collectible[data-format='film'] {
+  width: min(100%, calc(var(--step) * 0.88));
+}
+.moment-model .collectible[data-format='steam'] {
+  height: auto;
+  max-height: 94%;
+  aspect-ratio: 1.3;
+}
+.moment-model .collectible[data-format='disc'] {
+  height: auto;
+  max-height: 93%;
+  aspect-ratio: 1;
+}
+.moment-model .collectible canvas {
+  filter: drop-shadow(1px 4px 2px #5d331f38);
+}
+.moment-model .collectible[data-rendered] .missing {
+  display: none;
+}
+.moment-model .collectible:not([data-rendered]) {
+  transform: perspective(520px) rotateY(calc(var(--turn) * 38deg));
+}
+.moment-model .collectible:not([data-format='film']) .art {
+  inset: 7%;
+  width: 86%;
+  height: 86%;
+  border-radius: 16px;
+  background: none;
+}
+.moment-model::before,
+.moment-model::after {
+  content: '';
+  position: absolute;
+  width: 9%;
+  aspect-ratio: 1;
+  background: #ffb530;
+  clip-path: polygon(50% 0, 63% 35%, 100% 50%, 63% 64%, 50% 100%, 36% 64%, 0 50%, 36% 35%);
+  transform: scale(var(--focus));
+  top: 8%;
+  right: 9%;
+}
+.moment-model::after {
+  width: 6%;
+  inset: auto auto 15% 11%;
+}
+.timeline-end {
+  margin-inline: auto;
+  width: fit-content;
+}
+@media (max-width: 740px) {
+  .timeline {
+    --step: 156px;
+    --stamp: 102px;
+  }
+  .moment time {
+    font-size: 14px;
+  }
+}
+@media (max-width: 540px) {
+  .timeline {
+    --step: clamp(111px, 32vw, 151px);
+    --stamp: 88px;
+    --reach: 98%;
+  }
+  .timeline > .heading {
+    margin-bottom: 21px;
+  }
+  .timeline-jump {
+    font-size: 13px;
+    padding: 7px 11px;
+    gap: 6px;
+  }
+  .timeline-track::before {
+    width: 7px;
+  }
+  .moment time {
+    font-size: 12px;
+    padding: 4px 0;
+    letter-spacing: 0;
+  }
+  [data-side='left'] .moment-model {
+    right: 5%;
+  }
+  [data-side='right'] .moment-model {
+    left: 5%;
+  }
+}

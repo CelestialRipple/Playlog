@@ -1,0 +1,114 @@
+.cinema {
+  scroll-margin-top: 34px;
+}
+.cinema .heading {
+  gap: 14px;
+}
+.cinema .heading h2 {
+  flex: none;
+}
+.cinema .shelf-tabs [role='tabpanel'] {
+  overflow: visible;
+}
+.film-deck {
+  --diameter: 76px;
+  position: relative;
+  width: min(63%, 690px);
+  height: 55px;
+}
+.film-strip {
+  position: absolute;
+  right: calc(var(--diameter) / 2);
+  top: 50%;
+  width: calc(100% - var(--diameter) / 2);
+  height: 140px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.reel-button {
+  display: grid;
+  place-items: center;
+  width: var(--diameter);
+  height: var(--diameter);
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  filter: drop-shadow(1px 5px 2px #60381d33);
+}
+.reel-button::before {
+  content: '';
+  position: absolute;
+  left: -32%;
+  top: 47%;
+  height: 28%;
+  width: 60%;
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(90deg, #ffecc8 0 4px, transparent 4px 7px) 3px 2px / 100% 3px
+      no-repeat,
+    repeating-linear-gradient(90deg, #ffecc8 0 4px, transparent 4px 7px) 3px calc(100% - 2px) / 100%
+      3px no-repeat,
+    #623c30;
+  transform: rotate(14deg);
+  transition: opacity 0.14s;
+}
+.reel-hub,
+.reel-wheel {
+  position: absolute;
+  border-radius: 50%;
+}
+.reel-hub {
+  inset: 0 1px 5px;
+  transform: perspective(180px) rotateX(8deg) rotateY(-13deg) rotateZ(-9deg);
+  background: linear-gradient(145deg, #fff3ae, #ffcb6b 55%, #f2a74d);
+  box-shadow:
+    inset 1px 2px 1px #fff6ca,
+    inset -1px -2px #bd662d,
+    0 2px #78422b,
+    0 6px #533123,
+    0 8px #ca8445;
+  transition: transform 0.32s ease;
+}
+.reel-wheel {
+  inset: 6%;
+  border: 1.5px solid #c67c3d;
+  box-shadow: inset 0 2px 0 #ffefa0;
+}
+.reel-wheel i,
+.reel-wheel::after {
+  position: absolute;
+  border-radius: 50%;
+  width: 24%;
+  height: 24%;
+  left: 38%;
+  top: 38%;
+  background: radial-gradient(circle at 60% 76%, #935737, #472421);
+  box-shadow:
+    inset 1px 2px 0 #8b4528,
+    0 1px 0 #fff0b5;
+}
+.reel-wheel::after {
+  content: '';
+  transform: scale(0.75);
+  border: 2px solid #bd7231;
+  box-sizing: border-box;
+}
+.reel-button:hover .reel-hub {
+  transform: perspective(180px) rotateX(1deg) rotateY(-5deg) rotateZ(18deg);
+}
+.film-deck[data-running] .reel-button::before {
+  opacity: 0;
+}
+@media (max-width: 650px) {
+  .film-deck {
+    --diameter: 56px;
+    height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .film-deck {
+    display: none;
+  }
+}

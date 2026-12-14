@@ -1,0 +1,446 @@
+.collectible {
+  --shelf-top: #daeaf6;
+  --shelf-bottom: #bccfe3;
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.29;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 15px;
+  background:
+    radial-gradient(circle at 46% 32%, #ffffff85, transparent 68%),
+    radial-gradient(circle, #ffffff61 1px, transparent 1.4px) 0 0 / 14px 14px,
+    linear-gradient(155deg, var(--shelf-top), var(--shelf-bottom));
+  box-shadow: inset 0 2px 4px #48310a0c;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y pinch-zoom;
+}
+.collectible[data-format='red'],
+.collectible[data-format='black'] {
+  --shelf-top: #ffeccc;
+  --shelf-bottom: #f8cda8;
+}
+.collectible[data-format='xbox'] {
+  --shelf-top: #e0f2cc;
+  --shelf-bottom: #abdccb;
+}
+.collectible[data-format='epic'] {
+  --shelf-top: #eeebf9;
+  --shelf-bottom: #bbbedb;
+}
+.collectible[data-format='steam'] {
+  --shelf-top: #cdecee;
+  --shelf-bottom: #9acbdb;
+}
+.collectible[data-gold] {
+  --shelf-top: #fff5c8;
+  --shelf-bottom: #f8cf80;
+  box-shadow: inset 0 0 0 2px #efbd51;
+}
+.collectible .print-mark {
+  display: none;
+}
+.collectible canvas,
+.collectible .art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.collectible canvas {
+  opacity: 0;
+}
+.collectible[data-rendered] canvas {
+  opacity: 1;
+}
+.collectible[data-rendered] .art {
+  opacity: 0;
+}
+.collectible .art img {
+  object-fit: contain;
+}
+.collectible .art {
+  background: #fff9ed82;
+}
+.tile-open,
+.card-game {
+  touch-action: pan-y pinch-zoom;
+}
+.collectible[data-inspect] {
+  flex: none;
+  width: 45%;
+  aspect-ratio: 1.08;
+  border-radius: 22px;
+}
+.collectible .tilt-control,
+.collectible .turn-model {
+  display: none;
+  position: absolute;
+  bottom: 7px;
+  right: 7px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 30px;
+  background: #fffdf3ee;
+  color: #675339;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 2px 0 #0002;
+}
+.collectible .tilt-control {
+  left: 7px;
+  right: auto;
+}
+.collectible .tilt-control svg {
+  width: 16px;
+  height: 16px;
+}
+.collectible .tilt-control[aria-pressed='true'] {
+  background: #207e6c;
+  color: #fff;
+}
+.collectible .tilt-note {
+  position: absolute;
+  inset: 8px 8px auto;
+  padding: 5px 7px;
+  text-align: center;
+  font-size: 12px;
+  border-radius: 14px;
+  background: #fffdf1ee;
+}
+.collectible[data-rendered] :is(.turn-model, .tilt-control) {
+  display: flex;
+}
+.collectible .turn-model:hover {
+  background: #fcde87;
+}
+.collectible .turn-model:focus-visible {
+  outline: 3px solid var(--accent);
+}
+.edition {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 10px 5px 0;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.5;
+  color: #446d85;
+}
+.edition > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.edition svg {
+  font-size: 14px;
+}
+.edition[data-platform='switch'] {
+  color: #b24535;
+}
+.edition[data-platform='xbox'] {
+  color: #2d7946;
+}
+.edition[data-platform='psn'] {
+  color: #3a609c;
+}
+.edition .in-play {
+  font-weight: 800;
+  color: #147c66;
+  margin-left: auto;
+}
+.in-play:before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  background: #1fb87a;
+  border-radius: 50%;
+}
+.tile.game .tile-open strong {
+  margin-top: 2px;
+}
+.card-game .collectible {
+  border-radius: 13px;
+}
+.card-game .edition {
+  margin: 6px 3px 0;
+}
+.card-game .edition + strong {
+  margin-top: 1px;
+}
+@media (max-width: 640px) {
+  .collectible {
+    aspect-ratio: 1.07;
+    border-radius: 11px;
+  }
+  .edition {
+    margin: 7px 3px 0;
+    font-size: 10.5px;
+  }
+  .edition svg {
+    font-size: 12px;
+  }
+  .details.game .detail-heading:has(.collectible) {
+    flex-direction: column;
+    padding-right: 0;
+  }
+  .details.game .collectible[data-inspect] {
+    width: min(90%, 260px);
+    aspect-ratio: 1.24;
+  }
+  .details.game .detail-title {
+    width: 100%;
+  }
+}
+@media print {
+  .collectible :is(.turn-model, .tilt-control) {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .edition .in-play::before {
+    animation: active-signal 2s ease-out infinite;
+  }
+  @keyframes active-signal {
+    0%,
+    18% {
+      box-shadow: 0 0 0 0 #1fb87a60;
+    }
+    80%,
+    100% {
+      box-shadow: 0 0 0 6px #1fb87a00;
+    }
+  }
+}
+
+/* The film itself is the entire hit target. Its holes show the selected wallpaper. */
+.grid.movies {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 18px 6px;
+}
+.film-open {
+  display: block;
+  min-width: 0;
+  border-radius: 16px;
+  touch-action: pan-y pinch-zoom;
+}
+.film-open:focus-visible,
+.track:focus-visible {
+  outline: 3px dashed var(--accent);
+  outline-offset: 0;
+}
+.collectible[data-format='vinyl'],
+.collectible[data-format='film'] {
+  width: 100%;
+  aspect-ratio: 156 / 196;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+.collectible[data-format='vinyl'] {
+  aspect-ratio: 1;
+}
+.collectible[data-format='vinyl'] canvas,
+.collectible[data-format='film'] canvas {
+  filter: drop-shadow(1px 4px 2px #5d331f38);
+}
+@media (max-width: 1060px) {
+  .grid.movies {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 770px) {
+  .grid.movies {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 565px) {
+  .grid.movies {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 0;
+  }
+}
+
+/* The HTML poster also stays available without a graphics context. */
+.film-flat {
+  position: absolute;
+  inset: 5% 7%;
+  background: #56382e;
+  border-radius: 6px;
+  box-shadow: 0 3px #422e23;
+  pointer-events: none;
+}
+.film-flat::before,
+.film-flat::after {
+  content: '';
+  position: absolute;
+  inset: 3% auto 1% 2.5%;
+  width: 5.5%;
+  background: repeating-linear-gradient(#fff0d0 0 3.2%, transparent 3.2% 8.3%);
+}
+.film-flat::after {
+  left: auto;
+  right: 2.5%;
+}
+.film-flat .art {
+  inset: 3% 10%;
+  width: 80%;
+  height: 94%;
+  border-radius: 5px;
+  background: #218674;
+  color: var(--paper);
+}
+.film-flat .art img {
+  object-fit: cover;
+}
+.collectible[data-rendered] .film-flat {
+  opacity: 0;
+}
+
+/* Film and vinyl inspection use the same transparent model, with readable, selectable
+   text beside it. Keep all controls outside the print. */
+[class*='animal-mask-']:has(> .media-modal) {
+  background: #261e19e6;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.island-modal.media-modal[role='dialog']::before {
+  display: none;
+}
+.island-modal.media-modal [class*='animal-modalClipped-'] {
+  background: none;
+  padding: 0;
+  -webkit-clip-path: none;
+  clip-path: none;
+}
+.island-modal.media-modal .island-close {
+  top: 4px;
+  right: 8px;
+}
+.island-modal.media-modal .details:is(.movie, .song) {
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  gap: 5%;
+  align-items: center;
+  padding: 16px 32px 16px 4px;
+  color: #fff9e9;
+  font-variant-numeric: tabular-nums;
+}
+.details:is(.movie, .song) .collectible {
+  margin: 0 auto;
+}
+.details:is(.movie, .song) .collectible[data-rendered] {
+  margin-bottom: 42px;
+}
+.details:is(.movie, .song) .collectible :is(.turn-model, .tilt-control) {
+  bottom: -36px;
+  padding: 7px 13px;
+  width: max-content;
+  right: 50%;
+  transform: translateX(50%);
+}
+.details:is(.movie, .song) .collectible .tilt-control {
+  left: auto;
+  right: calc(50% + 47px);
+}
+.details:is(.movie, .song) .collectible:has(.tilt-control) .turn-model {
+  right: calc(50% - 47px);
+}
+.media-info {
+  min-width: 0;
+  padding-block: 23px;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.media-info h2 {
+  display: block;
+  color: #fff9e9;
+  text-shadow: 0 2px 3px #381a1380;
+  font-size: clamp(24px, 2.35vw, 33px);
+  line-height: 1.3;
+  margin-top: 13px;
+  font-weight: 900;
+}
+.details .media-info p,
+.media-info dt {
+  color: #e5dac1;
+}
+.media-info dl {
+  gap: 13px 8px;
+  font-size: 15px;
+  border-top: 2px dashed #f3d9a947;
+}
+.media-info dd {
+  font-weight: 800;
+}
+.media-info .film-rating {
+  --rate-size: 18px;
+  pointer-events: none;
+  justify-content: end;
+}
+.media-info .action {
+  background: #278a75;
+  box-shadow: 0 4px #125d4e;
+  letter-spacing: 0.4px;
+}
+.media-info .action:hover {
+  background: #1b7666;
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  .island-modal.media-modal .details:is(.movie, .song) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 2px 16px 14px;
+    max-width: 404px;
+    margin: auto;
+  }
+  .details:is(.movie, .song) .collectible {
+    width: min(84%, 31svh);
+  }
+  .media-info {
+    padding: 12px 0 0;
+    text-align: center;
+  }
+  .media-info h2 {
+    margin-top: 8px;
+  }
+  .media-info dl {
+    margin-top: 12px;
+    padding-top: 12px;
+    text-align: left;
+    gap: 7px;
+    font-size: 14px;
+  }
+  .media-info .action {
+    margin-top: 13px;
+    padding-block: 9px;
+  }
+}
+
+/* Rotating rectangular canvases can briefly extend past the viewport.
+   Clip at the page edges while keeping the full vertical path scrollable. */
+.island-page:has(.record-player[data-running], .film-deck[data-running]) {
+  overflow-x: clip;
+}
+/* Reserve all landing slots, including rows below the fold. */
+.grid :is(.film-open, .track)[data-flight='queued'],
+.track[data-flight] .track-body {
+  opacity: 0;
+}
+.grid :is(.film-open, .track)[data-flight='flying'] {
+  position: relative;
+  z-index: 2;
+}
+.grid [data-flight='flying'] .collectible {
+  will-change: transform;
+  pointer-events: none;
+}

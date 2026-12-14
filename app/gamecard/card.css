@@ -1,0 +1,465 @@
+.public-card {
+  max-width: 870px;
+  margin: 40px auto;
+  min-height: auto;
+}
+.passport {
+  border: 7px solid #fffdf2;
+  box-shadow:
+    0 6px 0 #e4d3aa,
+    0 14px 44px #83691d20;
+  border-radius: 37px;
+  overflow: hidden;
+  background: #fffdf3;
+  container-type: inline-size;
+}
+.passport-head {
+  padding: 28px 4.6% 24px;
+  background:
+    linear-gradient(102deg, #e6f8d6 0%, #e6f8d6db 28%, transparent 61%),
+    url('/island.svg') right center/cover no-repeat;
+  background-color: #a5e3d7;
+}
+.passport-name,
+.passport-kicker,
+.passport-stats,
+.friend-id,
+.friend-label > span,
+.card-heading,
+.passport-foot,
+.edit-top,
+.edit-top a,
+.back-home,
+.pick-list > div,
+.pick-list section button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.passport-kicker {
+  font-size: 12px;
+  font-family: Nunito, sans-serif;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: #1a7764;
+  gap: 6px;
+}
+.passport-name {
+  margin: 17px 0;
+  gap: 16px;
+}
+.passport-name .passport-avatar {
+  border: 5px solid #fffdf0;
+  border-radius: 33%;
+  box-shadow: 0 4px #68ac9266;
+  transform: rotate(-5deg);
+}
+.passport-name > div {
+  max-width: 46%;
+  overflow-wrap: anywhere;
+}
+.passport-name h1 {
+  font-size: 38px;
+  line-height: 1.15;
+  letter-spacing: -0.6px;
+  color: #63452c;
+  margin: 0;
+  text-shadow: 0 3px #fff4ca;
+  font-weight: 900;
+}
+.passport-name p {
+  font-size: 15px;
+  margin-top: 6px;
+  font-weight: 600;
+  color: #534632;
+}
+.passport-stats {
+  padding: 6px 13px;
+  background: #fffdf1ee;
+  box-shadow: 0 3px #2a916f22;
+  border-radius: 20px;
+  font-size: 13px;
+  color: #167662;
+  font-weight: 800;
+  width: max-content;
+  max-width: 100%;
+  white-space: nowrap;
+  gap: 7px;
+}
+.passport-stats span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-left: 1px solid #ddd7ba;
+  padding-left: 9px;
+}
+.passport .passport-body {
+  border-radius: 0;
+  background-color: var(--paper);
+  padding: 24px 4% 18px;
+}
+.id-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.friend-id {
+  min-width: 0;
+  text-align: left;
+  border: 1px solid #f0e8cb;
+  border-radius: 22px;
+  padding: 12px 15px;
+  background: #faf4e1;
+}
+.friend-id:enabled:hover {
+  background: #fff0b5;
+}
+.friend-id:disabled,
+.card-game:disabled {
+  cursor: default;
+}
+.friend-id > svg {
+  margin-left: auto;
+  color: #8b7d5c;
+}
+.friend-logo {
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  background: #415f78;
+  color: white;
+  border-radius: 16px;
+  font-size: 22px;
+  flex-shrink: 0;
+}
+.friend-logo.psn {
+  background: #497dc3;
+}
+.friend-logo.switch {
+  background: #eb725c;
+}
+.friend-logo.epic {
+  background: #22232b;
+}
+.friend-logo.xbox {
+  background: #61a45d;
+}
+.friend-label {
+  min-width: 0;
+  line-height: 1.5;
+}
+.friend-label > span {
+  font-size: 13px;
+  font-weight: 800;
+  gap: 6px;
+}
+.friend-label .signal {
+  font-size: 11px;
+  margin: 0;
+}
+.friend-label strong {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+  display: block;
+  font-weight: 800;
+}
+.card-heading {
+  justify-content: space-between;
+  margin: 14px 0;
+}
+.card-heading h2 {
+  font-size: 20px;
+}
+.card-heading h2 svg {
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+}
+.card-games {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.card-game {
+  text-align: left;
+  min-width: 0;
+  border-radius: 15px;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+.card-game strong {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  font-weight: 800;
+  font-size: 14px;
+  margin: 7px 3px 2px;
+}
+.card-game small {
+  font-size: 12px;
+  margin-inline: 3px;
+}
+.passport-foot {
+  margin-top: 24px;
+  justify-content: space-between;
+  color: #83765a;
+  font-size: 13px;
+  font-weight: 800;
+}
+.passport-foot b {
+  color: #dcab50;
+  margin: 0 5px;
+}
+.passport-foot button {
+  font-size: 14px;
+}
+.passport-foot button:not(:disabled),
+.edit-form > button:not(:disabled) {
+  background: #197e6e;
+  color: white;
+  border-color: #197e6e;
+  box-shadow: 0 4px #116658;
+}
+.passport-foot button:hover:not(:disabled),
+.edit-form > button:hover:not(:disabled) {
+  background: #146f60;
+  border-color: #146f60;
+  box-shadow: 0 5px #105348;
+}
+.sr-copy {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.back-home {
+  width: max-content;
+  margin: 29px auto;
+  font-size: 14px;
+}
+.edit-top {
+  justify-content: space-between;
+  margin: 30px auto;
+}
+.edit-grid {
+  display: grid;
+  grid-template-columns: minmax(335px, 34%) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  padding-bottom: 44px;
+}
+.edit-grid > div {
+  position: sticky;
+  top: 20px;
+}
+.edit-form {
+  border-radius: 27px;
+  background: var(--paper);
+  box-shadow: var(--depth);
+  padding: 25px;
+}
+.edit-form p {
+  color: var(--sub);
+  font-size: 14px;
+  margin: 12px auto;
+}
+.edit-form fieldset {
+  padding: 0;
+  border: 0;
+  margin: 17px 0;
+  min-width: 0;
+}
+.edit-form label,
+.edit-form .mode-picker {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 5px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 750;
+  margin: 10px 0;
+}
+.edit-form .mode-picker > div,
+.edit-form label > span,
+.edit-form .pick-search {
+  width: 100%;
+  min-width: 0;
+}
+.pick-list {
+  font-size: 14px;
+  display: grid;
+  gap: 9px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pick-list > div {
+  gap: 2px;
+}
+.pick-list > div span {
+  margin-right: auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pick-list > div button {
+  padding: 6px;
+  color: #217a64;
+}
+.pick-list button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.pick-list section {
+  max-height: 199px;
+  overflow: auto;
+}
+.pick-list section button {
+  padding: 7px 5px;
+  text-align: left;
+  width: 100%;
+  border-radius: 9px;
+}
+.pick-list section button:hover {
+  background: #dbf1de;
+}
+@container (max-width:670px) {
+  .passport-head {
+    background:
+      linear-gradient(0deg, #e6f8d6 0%, #e6f8d6ee 42%, transparent 74%),
+      url('/island.svg') right top/auto 172px no-repeat #e6f8d6;
+    padding: 105px 16px 17px;
+  }
+  .passport-kicker {
+    font-size: 11px;
+    border-radius: 20px;
+    width: fit-content;
+    padding: 5px 11px;
+    background: #fffae8;
+  }
+  .passport-name {
+    margin: 12px 0;
+    gap: 12px;
+  }
+  .passport-name .passport-avatar {
+    width: 64px !important;
+    height: 64px !important;
+  }
+  .passport-name h1 {
+    font-size: 27px;
+  }
+  .passport-name > div {
+    max-width: calc(100% - 80px);
+  }
+  .passport-name p {
+    font-size: 13px;
+  }
+  .friend-id {
+    padding: 10px;
+    gap: 7px;
+    border-radius: 16px;
+  }
+  .friend-logo {
+    width: 33px;
+    height: 33px;
+    border-radius: 12px;
+    font-size: 18px;
+  }
+  .friend-label > span {
+    font-size: 12px;
+  }
+  .friend-label strong {
+    font-size: 14px;
+  }
+  .passport-body {
+    padding: 16px 13px 12px;
+  }
+  .card-games {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .id-list {
+    gap: 8px;
+  }
+  .passport-foot {
+    font-size: 11px;
+    gap: 6px;
+  }
+  .passport-foot button {
+    font-size: 12px;
+  }
+  .passport-foot b {
+    margin-inline: 2px;
+  }
+}
+@container (max-width:475px) {
+  .id-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .friend-label {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    flex: 1;
+    align-items: center;
+  }
+  .friend-label > span {
+    display: block;
+  }
+  .friend-label strong {
+    text-align: right;
+    min-width: 0;
+  }
+  .friend-id {
+    padding: 8px 12px;
+  }
+  .card-heading small {
+    font-size: 11px;
+  }
+  .passport-foot button {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 970px) {
+  .edit-grid {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 800px;
+    margin: auto;
+  }
+  .edit-grid > div {
+    position: static;
+  }
+  .edit-form {
+    padding: 18px;
+  }
+  .edit-top a {
+    font-size: 13px;
+  }
+}
+@media (max-width: 660px) {
+  .passport {
+    border-width: 4px;
+    border-radius: 26px;
+  }
+  .public-card {
+    margin: 22px auto;
+  }
+}
+
+.passport-seam {
+  margin: 20px 0 0;
+}
+.passport .card-heading h2 svg {
+  background: transparent;
+  stroke: currentColor;
+  width: 21px;
+  height: 21px;
+  transform: none;
+  padding: 0;
+  margin-right: 6px;
+}
+.passport .card-heading h2 [class*='animal-tabText-'] {
+  display: flex;
+  align-items: center;
+}

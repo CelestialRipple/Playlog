@@ -1,0 +1,45 @@
+name: Check Playlog
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run audit:files
+      - run: npm run notices && git diff --exit-code docs/dependencies.txt
+      - run: npm run check
+      - run: npm run build
+        env:
+          PLAYLOG_STANDALONE: '1'
+      - run: node scripts/smoke.mjs
+      - run: npm run cloud:build
+        env:
+          NEXT_PUBLIC_ADMIN_USERNAME: demo-owner
+          NEXT_PUBLIC_SITE_URL: https://playlog.example.org
+          NEXT_PUBLIC_TIME_ZONE: Europe/Berlin
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker compose --env-file .env.example config --quiet
+      - run: docker compose --env-file .env.example up --build --detach --wait --wait-timeout 90
+      - run: curl --fail --silent http://localhost:3000/api/activity > /dev/null
+      - if: always()
+        run: docker compose --env-file .env.example down --volumes

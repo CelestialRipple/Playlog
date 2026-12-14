@@ -1,0 +1,8 @@
+{
+  "name": "playlog-apps",
+  "main": "worker.ts",
+  "compatibility_date": "2025-06-01",
+  "observability": { "enabled": false },
+  "durable_objects": { "bindings": [{ "name": "CURRENT", "class_name": "CurrentApp" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CurrentApp"] }]
+}

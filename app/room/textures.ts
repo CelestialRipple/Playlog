@@ -1,0 +1,70 @@
+import * as T from 'three'
+import { painted, tau } from './model'
+
+export function random(seed: number) {
+  return () => {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+}
+type Ink = CanvasRenderingContext2D
+function tile(t: T.Texture, x: number, y: number) {
+  t.wrapS = t.wrapT = T.RepeatWrapping
+  t.repeat.set(x, y)
+  return t
+}
+function grain(c: Ink, w: number, h: number, n: number) {
+  const rnd = random(111)
+  for (let i = 0; i < n; i++) {
+    c.fillStyle = rnd() > 0.5 ? '#fff6c438' : '#6530131a'
+    c.fillRect(rnd() * w, rnd() * h, 1.5, 1.5)
+  }
+}
+export function parquet() {
+  return tile(
+    painted(1024, 1024, (c) => {
+      const rnd = random(734)
+      c.fillStyle = '#d18a50'
+      c.fillRect(0, 0, 1024, 1024)
+      for (let row = 0; row < 10; row++) {
+        const start = Math.floor(rnd() * 510)
+        for (let col = -1; col < 3; col++) {
+          const x = start + col * 512,
+            y = row * 102.4
+          c.fillStyle = ['#eda96a', '#e5a05d', '#e8a368', '#edb475', '#f1b87f'][Math.floor(rnd() * 5)]
+          c.beginPath()
+          c.roundRect(x + 1, y + 1, 510, 100.8, 4)
+          c.fill()
+          c.fillStyle = '#ffdc9c'
+          c.fillRect(x + 4, y + 1, 504, 2)
+          for (let j = 0; j < 19; j++) {
+            const gx = x + 10 + rnd() * 350,
+              gy = y + 9 + rnd() * 84
+            c.lineWidth = rnd() * 2 + 1
+            c.strokeStyle = rnd() > 0.42 ? '#a05b241e' : '#ffecb431'
+            c.beginPath()
+            c.moveTo(gx, gy)
+            c.bezierCurveTo(gx + 41, gy - 7, gx + 98, gy + 3, gx + 140, gy)
+            c.stroke()
+          }
+          if (rnd() > 0.35) {
+            const k = x + 42 + rnd() * 360,
+              l = y + 22 + rnd() * 60
+            c.fillStyle = '#b4753f38'
+            c.beginPath()
+            c.ellipse(k, l, 15, 4, 0, 0, tau)
+            c.fill()
+            c.strokeStyle = '#b4753f30'
+            c.lineWidth = 2
+            c.beginPath()
+            c.ellipse(k, l, 33, 9, 0, 0, tau)
+            c.stroke()
+          }
+        }
+      }
+      grain(c, 1024, 1024, 95000)
+    }),
+    4,
+    3,
+  )
+}

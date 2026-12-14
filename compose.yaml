@@ -1,0 +1,34 @@
+services:
+  playlog:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+        NEXT_PUBLIC_ADMIN_USERNAME: ${NEXT_PUBLIC_ADMIN_USERNAME:-owner}
+        NEXT_PUBLIC_PROFILE_NAME: ${NEXT_PUBLIC_PROFILE_NAME:-}
+        NEXT_PUBLIC_SOURCE_URL: ${NEXT_PUBLIC_SOURCE_URL:-}
+        NEXT_PUBLIC_BLOG_URL: ${NEXT_PUBLIC_BLOG_URL:-}
+        NEXT_PUBLIC_TIME_ZONE: ${NEXT_PUBLIC_TIME_ZONE:-Asia/Shanghai}
+    ports:
+      - "127.0.0.1:${PLAYLOG_PORT:-3000}:3000"
+    volumes:
+      - playlog-data:/app/.data
+    restart: unless-stopped
+    environment:
+      STEAM_WEB_API_KEY: ${STEAM_WEB_API_KEY:-}
+      STEAM_TARGET_STEAMID: ${STEAM_TARGET_STEAMID:-}
+      NXAPI_PRESENCE_URL: ${NXAPI_PRESENCE_URL:-}
+      EPIC_ACCOUNT_ID: ${EPIC_ACCOUNT_ID:-}
+      EGDATA_API_KEY: ${EGDATA_API_KEY:-}
+      DOUBAN_USER_ID: ${DOUBAN_USER_ID:-}
+      PSN_REFRESH_TOKEN: ${PSN_REFRESH_TOKEN:-}
+      PSN_ACCOUNT_ID: ${PSN_ACCOUNT_ID:-me}
+      OPENXBL_API_KEY: ${OPENXBL_API_KEY:-}
+      XBOX_XUID: ${XBOX_XUID:-}
+      TMDB_POSTERS: ${TMDB_POSTERS:-on}
+      PLAYLOG_APPS_URL: ${PLAYLOG_APPS_URL:-}
+      PLAYLOG_APPS_READ_KEY: ${PLAYLOG_APPS_READ_KEY:-}
+      PLAYLOG_SHARE_APPS: ${PLAYLOG_SHARE_APPS:-0}
+      PLAYLOG_SHARE_MUSIC: ${PLAYLOG_SHARE_MUSIC:-0}
+volumes:
+  playlog-data:

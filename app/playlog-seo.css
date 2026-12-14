@@ -1,0 +1,81 @@
+.playlog-about {
+  margin: 44px auto 12px;
+  padding: clamp(21px, 3vw, 32px);
+  border: 2px dashed #e0ceb0;
+  background: var(--paper, #fffdf6);
+  border-radius: 28px;
+  color: #715539;
+  line-height: 1.85;
+  text-align: center;
+  font-size: 15px;
+}
+.playlog-about h1 {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0 12px;
+  flex-wrap: wrap;
+  margin: 0 0 10px;
+  color: #167765;
+  font-size: 28px;
+  line-height: 1.4;
+  font-weight: 900;
+}
+.playlog-about h1 span {
+  color: #6b4d33;
+  font-size: 19px;
+}
+.playlog-about p {
+  margin: 4px auto;
+  max-width: 46em;
+}
+.playlog-about a {
+  color: #116c60;
+  font-weight: 850;
+  text-underline-offset: 3px;
+}
+.playlog-about p a {
+  margin-inline: 4px;
+  text-decoration: underline;
+}
+.playlog-about div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-block: 20px 4px;
+}
+.playlog-about div a {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  background: #ddf4e8;
+  border-radius: 99px;
+  box-shadow: 0 3px #b7dccc;
+  padding: 7px 15px;
+  font-size: 14px;
+}
+.playlog-about div svg {
+  width: 17px;
+  height: 17px;
+}
+.playlog-about div a:hover {
+  background: #c2eedb;
+}
+@media (max-width: 560px) {
+  .playlog-about {
+    font-size: 14px;
+    text-align: start;
+  }
+  .playlog-about h1,
+  .playlog-about div {
+    justify-content: start;
+  }
+  .playlog-about h1 span {
+    font-size: 17px;
+  }
+  .playlog-about div a {
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+}

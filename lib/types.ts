@@ -1,0 +1,227 @@
+export const livePlatforms = ['steam', 'switch', 'psn', 'xbox'] as const
+export type LivePlatform = (typeof livePlatforms)[number]
+export const platforms = [...livePlatforms, 'epic'] as const
+export type Platform = (typeof platforms)[number]
+
+export const labels: Record<Platform, string> = {
+  steam: 'Steam',
+  switch: 'Switch',
+  psn: 'PSN',
+  xbox: 'Xbox',
+  epic: 'Epic',
+}
+
+export const sources = ['psn', 'xbox', 'switch', 'steam', 'epic', 'douban'] as const
+export type Source = (typeof sources)[number]
+export type ConnectionInfo = {
+  source: Source
+  configured: boolean
+  custom: boolean
+  fallback: boolean
+  historyConnected?: boolean
+  historyImported?: boolean
+  historyCount?: number
+}
+
+export type Grades = { platinum: number; gold: number; silver: number; bronze: number }
+export type Badge = {
+  name: string
+  description?: string
+  date?: string
+  earned: boolean
+  grade?: keyof Grades
+  rate?: string
+  points?: number
+}
+export type Extra = {
+  progress?: Progress
+  badges?: Badge[]
+  facts?: Record<string, string>
+  summary?: string
+  name?: string
+  minutes?: number
+}
+export type Progress = {
+  unlocked: number
+  completionBadge?: boolean
+  total?: number
+  score?: number
+  maxScore?: number
+  trophies?: Grades
+  possible?: Grades
+  percent?: number
+  lastEarned?: string
+  setId?: string
+  service?: 'trophy' | 'trophy2'
+  version?: string
+  trophyPlatform?: string
+  recent?: { name: string; date?: string }[]
+}
+export type ProgressMap = Record<string, Progress>
+export type AwardIssue = 'empty' | 'unavailable' | 'restricted' | 'auth' | 'limited' | 'temporary'
+export type AwardReport = {
+  total: number
+  covered: number
+  checked: number
+  extra: number
+  issues: Partial<Record<AwardIssue, number>>
+  active: boolean
+  due?: number
+  updated?: number
+  problem?: AwardIssue
+  phase?: 'history' | 'games' | 'archive'
+}
+
+interface Work {
+  id: string
+  name: string
+  cover?: string
+  url?: string
+  date?: string
+  originalName?: string
+}
+
+export interface Game extends Work {
+  kind: 'game'
+  platform: Platform
+  device?: string
+  minutes?: number
+  recentMinutes?: number
+  unplayed?: boolean
+  software?: boolean
+  firstDate?: string
+  seconds?: number
+  source?: string
+  playCount?: number
+  devices?: Record<string, number>
+  facts?: Record<string, string>
+  progress?: Progress
+  steamShowcase?: boolean
+  banner?: string
+}
+
+export interface Movie extends Work {
+  kind: 'movie'
+  posterPreview?: string
+  action: '看过' | '在看' | '想看'
+  stars?: number
+  year?: string
+}
+
+export interface Song extends Work {
+  kind: 'song'
+  artist: string
+  album: string
+  date: string
+  duration: number
+  genre?: string
+  year?: number
+}
+export type MusicLibrary = { importedAt?: string; tracks: Song[] }
+export type AppEvent = { device: 'Mac' | 'iPhone'; app: string; at: string }
+export const appLifetime = 6 * 60 * 60 * 1000
+export function gameActive(feeds: Pick<Feed, 'presence'>[]) {
+  return feeds.some((f) => ['online', 'playing', 'away'].includes(f.presence.state))
+}
+export function visibleApp(event: AppEvent | undefined, now: number) {
+  if (
+    !event ||
+    (event.device !== 'iPhone' && event.device !== 'Mac') ||
+    typeof event.app !== 'string' ||
+    !event.app.trim() ||
+    event.app.length > 100 ||
+    typeof event.at !== 'string'
+  )
+    return
+  const age = now - Date.parse(event.at)
+  if (age >= -60000 && age < appLifetime)
+    return { device: event.device, app: event.app, at: new Date(event.at).toISOString() }
+}
+export type Entry = Game | Movie | Song
+export type Presence = { state: 'online' | 'offline' | 'playing' | 'away' | 'unknown'; current?: Game }
+
+export interface Feed {
+  platform: Platform
+  configured: boolean
+  historyConnected?: boolean
+  historyImported?: boolean
+  historyFailed?: boolean
+  presence: Presence
+  checkedAt?: number
+  libraryUpdatedAt?: number
+  historyImportedAt?: number
+  egdataCount?: number
+  launcherCount?: number
+  launcherImportedAt?: number
+  history: Game[]
+  stale: boolean
+  failed: boolean
+}
+
+export interface Activity {
+  app?: AppEvent
+  appSyncFailed?: boolean
+  feeds: Feed[]
+  douban: {
+    configured: boolean
+    updatedAt?: number
+    movies: Movie[]
+    syncing?: boolean
+    total?: number
+    degraded: boolean
+    stale: boolean
+  }
+}
+
+// Local translations for titles whose store listing is English-only.
+const chinese: Record<string, string> = {
+  'steam-1541780': '生化危机 8：村庄 试玩版',
+  'steam-3035190': '黑暗世界：因与果 试玩版',
+  'steam-524220': '尼尔：机械纪元',
+  'steam-1449690': '行尸走肉：最终合集',
+  'steam-287290': '生化危机：启示录 2',
+}
+
+export function displayTitle(item: Entry) {
+  return chinese[item.id] ?? item.name
+}
+
+export function newest<T extends Entry>(items: T[]) {
+  const time = (item: T) => (item.date ? Date.parse(item.date) || 0 : 0)
+  return [...items].sort((a, b) => time(b) - time(a))
+}
+
+export function recentGames(feeds: Feed[]) {
+  const live = feeds.flatMap((f) => (f.presence.current ? [f.presence.current] : []))
+  const games = newest(feeds.flatMap((f) => f.history))
+  const matches = (g: Game, other: Game) => g.platform === other.platform && g.id === other.id
+  return [
+    ...live.map((g) => {
+      const previous = games.find((other) => matches(g, other))
+      if (previous && g.platform === 'steam') return previous
+      return {
+        ...previous,
+        ...g,
+        minutes: g.minutes ?? previous?.minutes,
+        cover: g.cover || previous?.cover,
+        device: g.device || previous?.device,
+        date: g.date || previous?.date,
+        facts: previous?.facts || g.facts,
+        progress: previous?.progress || g.progress,
+      }
+    }),
+    ...games.filter((g) => !live.some((other) => matches(g, other))),
+  ]
+}
+
+// Collapse the same Nintendo title across hardware generations only on compact shelves.
+export function distinctTitles(games: Game[]) {
+  const seen = new Set<string>()
+  return games.filter((g) => {
+    const title = g.platform === 'switch' ? g.facts?.['Title ID'] : undefined
+    const key = title ? 'nintendo:' + title.toLowerCase() : g.id
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}

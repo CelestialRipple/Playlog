@@ -1,0 +1,265 @@
+.rank {
+  margin-top: 66px;
+  scroll-margin-top: 26px;
+}
+.rank-stack {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.rank .rank-board {
+  background: #f9efd9;
+  gap: 9px;
+  padding: 18px;
+  border: 3px solid #fffef6;
+}
+.rank-title {
+  min-width: 0;
+  width: 100%;
+  text-align: center;
+  border-radius: 18px;
+  color: #186f60;
+  font-weight: 950;
+  font-size: clamp(20px, 2.2vw, 28px);
+  padding: 0 8px 6px;
+}
+.rank-title:hover,
+.rank-title:focus {
+  background: #fff9ec;
+}
+.rank-row {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  padding: 6px;
+  min-height: 89px;
+  border-radius: 20px;
+  background: #fffdf7;
+  box-shadow: 0 3px #84522319;
+  border: 2px solid transparent;
+}
+.rank-row.active {
+  border-color: #40a58c;
+}
+.rank-row.over {
+  background: #dbf7e9;
+  border: 2px dashed #22987d;
+}
+.rank-label,
+.rank-edit {
+  width: 76px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  padding: 4px;
+  border-radius: 14px;
+  box-shadow: inset 0 -4px #734a211a;
+  color: #563e2d;
+  font-weight: 950;
+  overflow-wrap: anywhere;
+}
+.rank-label {
+  font-size: 24px;
+}
+.rank-label:not(:empty) {
+  line-height: 1.18;
+}
+.rank-edit {
+  width: 102px;
+  gap: 7px;
+}
+.rank-edit input {
+  min-width: 0;
+  width: 100%;
+  padding: 3px;
+  text-align: center;
+  font-size: 16px;
+  background: #fff8;
+  border-radius: 10px;
+}
+.rank-edit span,
+.rank-move {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.rank-edit button,
+.rank-move button {
+  padding: 5px;
+  display: flex;
+  align-items: center;
+}
+.rank-edit svg,
+.rank-move svg {
+  width: 17px;
+  height: 17px;
+}
+.rank button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.rank-games {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+}
+.rank-games button {
+  width: 65px;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  border-radius: 12px;
+  padding: 3px;
+}
+.rank-games button:hover,
+.rank-games button[aria-pressed='true'] {
+  background: #ffdf74;
+}
+.rank-games .game-thumb {
+  width: 56px;
+}
+.rank-games button > span:last-child {
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.rank-games .rank-insert {
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px dashed #dfd3b7;
+  color: #978166;
+}
+.active .rank-insert {
+  color: #27816f;
+  border-color: #72bfa4;
+  background: #e9f6df;
+}
+.rank-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px;
+  color: #1a7667;
+  font-weight: 800;
+}
+.rank-move {
+  position: sticky;
+  bottom: 8px;
+  border-radius: 16px;
+  background: #246f63;
+  flex-wrap: wrap;
+  color: white;
+  padding: 8px;
+  font-size: 14px;
+  gap: 7px;
+  z-index: 2;
+}
+.rank-move strong {
+  overflow: hidden;
+  max-width: 44%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rank-move button {
+  background: #ffffff25;
+  border-radius: 10px;
+}
+.rank-move span {
+  font-size: 12px;
+}
+.rank-picker {
+  position: sticky;
+  top: 18px;
+}
+.rank-choose,
+.rank-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 850;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.rank-choose button {
+  flex: 1;
+  min-width: 36px;
+  padding: 6px;
+  overflow-wrap: anywhere;
+  color: #58432c;
+  border-radius: 14px;
+  font-size: 16px;
+  box-shadow: inset 0 -4px #75432024;
+}
+.rank-choose button[aria-pressed='true'] {
+  outline: 2px solid #208270;
+  outline-offset: 2px;
+}
+.rank-count {
+  font-size: 13px;
+}
+.rank-count button {
+  color: #985334;
+}
+.rank .rank-export {
+  grid-template-columns: minmax(0, 1fr) 108px auto;
+}
+.rank .rank-export > button {
+  grid-column: auto;
+}
+@media (max-width: 1000px) {
+  .rank .rank-export {
+    grid-template-columns: minmax(0, 1fr) 93px;
+  }
+  .rank .rank-export > button {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 850px) {
+  .rank-picker {
+    position: static;
+  }
+  .rank .rank-board {
+    padding: 10px;
+  }
+  .rank-row {
+    gap: 5px;
+    padding: 4px;
+    min-height: 72px;
+  }
+  .rank-label {
+    width: 54px;
+    font-size: 19px;
+  }
+  .rank-games {
+    gap: 4px;
+  }
+  .rank-games button {
+    width: 54px;
+  }
+  .rank-games .game-thumb {
+    width: 48px;
+  }
+  .rank-move strong {
+    max-width: 100%;
+  }
+  .rank-stack {
+    gap: 14px;
+  }
+}

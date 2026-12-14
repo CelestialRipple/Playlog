@@ -1,0 +1,356 @@
+/* Keep the console shapes, labels and covers on the same visual baseline. */
+.island-page:has(.game-shelf) .wallpaper {
+  display: none;
+}
+.library-mode {
+  display: flex;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: var(--depth);
+  padding: 4px;
+  border-radius: 100px;
+}
+.library-mode button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #795c3e;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 10px 17px;
+  border-radius: inherit;
+}
+.library-mode svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.4;
+}
+.library-mode button:hover {
+  background: #f6efdd;
+}
+.library-mode button[aria-pressed='true'] {
+  background: #238b77;
+  color: white;
+}
+.game-shelf > .heading {
+  margin-bottom: 12px;
+}
+.console-rack {
+  scroll-margin-top: 20px;
+  height: auto;
+  --slot: 36px;
+  --ledge: 23px;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  padding: 0 0.9%;
+  margin-bottom: 24px;
+  gap: 0;
+}
+.console-rack::before,
+.console-rack::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  bottom: var(--slot);
+  left: 0;
+  right: 0;
+  height: var(--ledge);
+  border-radius: 12px;
+  background:
+    repeating-linear-gradient(176deg, transparent 0 7px, #ab5b2421 8px, transparent 10px 18px),
+    linear-gradient(#ffdc94, #f7bd74 62%, #ffe1a5 63% 70%, #df9553 73%, #eaa35a);
+  box-shadow:
+    inset 0 2px 0 #ffedbe,
+    0 3px #ba743e,
+    0 7px 1px #8e502629,
+    0 10px 14px #7941001a;
+}
+.console-rack::before {
+  display: none;
+}
+.console-rack a[aria-current]::after {
+  content: none;
+}
+.console-rack a {
+  height: auto;
+  padding: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: end;
+  min-width: 0;
+  border-radius: 22px;
+  color: #754e2f;
+  font-size: 14px;
+  font-weight: 850;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.console-rack a::before {
+  content: '';
+  position: absolute;
+  inset: auto 16% calc(var(--slot) + 6px);
+  height: 18px;
+  background: radial-gradient(closest-side, #72401e6b, #89471d36 54%, transparent);
+  pointer-events: none;
+}
+.console-rack .hardware {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 100%;
+  max-width: 186px;
+  aspect-ratio: 5 / 3;
+  transform-origin: 50% 92%;
+  transition: transform 230ms cubic-bezier(0.2, 1.5, 0.3, 1);
+  margin-bottom: 7px;
+}
+.hardware canvas,
+.hardware svg {
+  grid-area: 1/1;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.hardware canvas {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(1px 3px 1px #42261430);
+}
+.hardware svg {
+  width: 42%;
+  height: 63%;
+  color: #2a8976;
+}
+[data-unit][data-ready] svg {
+  visibility: hidden;
+}
+.console-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 17px;
+  background: #fffcf2;
+  border: 1px solid #efdfbd;
+  border-radius: 36px;
+  line-height: 1;
+  min-height: var(--slot);
+  box-shadow: 0 3px #e6d8b7;
+  transition: background-color 160ms;
+  z-index: 1;
+}
+.console-label small {
+  color: inherit;
+  font-size: 0.88em;
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+}
+.console-rack a:is(:focus-visible, :hover) .console-label {
+  background: #ffe394;
+}
+.console-rack a[aria-current] .console-label {
+  background: #218e78;
+  border-color: #24866c;
+  color: white;
+  box-shadow: 0 3px #176755;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .console-rack a:is(:hover, :focus-visible) .hardware {
+    transform: translateY(-5px);
+  }
+  .console-rack a[aria-current] .hardware {
+    transform: translateY(-4px) scale(1.09);
+  }
+  .console-rack a:active .hardware {
+    transform: scale(0.97);
+  }
+}
+.game-shelf .library-tools .played-filters button {
+  min-width: max-content;
+  flex-shrink: 0;
+  height: auto;
+  box-shadow: none;
+  border: 0;
+}
+.game-shelf .library-tools .played-filters button[aria-pressed='true']:hover {
+  background: #217865;
+  color: white;
+}
+.game-shelf .library-tools .played-filters {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.game-shelf .library-tools {
+  margin-bottom: 14px;
+}
+.grid.compact-games {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px 6px;
+}
+.console-rack:is([data-platform='switch'], [data-platform='xbox'], [data-platform='epic'])
+  ~ .library
+  .compact-games {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 11px 0;
+}
+.game-open {
+  display: block;
+  min-width: 0;
+  border-radius: 13px;
+  touch-action: pan-y pinch-zoom;
+}
+.game-open:focus-visible {
+  outline: 3px dashed var(--accent);
+  outline-offset: 0;
+}
+.compact-games .collectible {
+  aspect-ratio: 1.07;
+  box-shadow: none;
+  background: none;
+  border-radius: 0;
+  overflow: visible;
+}
+.compact-games .game-open .art {
+  background: none;
+  border-radius: 12px;
+  inset: 6%;
+  width: 88%;
+  height: 88%;
+}
+.compact-games canvas {
+  filter: drop-shadow(1px 3px 1.5px #56280e38);
+}
+.console-rack[data-platform='steam'] ~ .library .compact-games .collectible {
+  aspect-ratio: 1.33;
+}
+.console-rack:is([data-platform='switch'], [data-platform='xbox'], [data-platform='epic'])
+  ~ .library
+  .compact-games
+  .collectible {
+  aspect-ratio: 0.8;
+}
+@media (max-width: 1050px) {
+  .grid.compact-games {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .console-rack:is([data-platform='switch'], [data-platform='xbox'], [data-platform='epic'])
+    ~ .library
+    .compact-games {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .console-label {
+    padding-inline: 12px;
+    font-size: 13px;
+    gap: 5px;
+  }
+}
+@media (max-width: 760px) {
+  .library-mode button {
+    font-size: 13px;
+    gap: 4px;
+    padding: 8px 11px;
+  }
+  .library-mode svg {
+    width: 15px;
+    height: 15px;
+  }
+  .console-rack {
+    --slot: 29px;
+    --ledge: 16px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 15px;
+    margin-bottom: 19px;
+  }
+  .console-rack::before {
+    display: block;
+    bottom: calc(50% + 7.5px + var(--slot));
+  }
+  .console-rack a::before {
+    bottom: calc(var(--slot) + 3px);
+    height: 15px;
+  }
+  .console-rack .hardware {
+    max-width: 150px;
+    margin-bottom: 5px;
+  }
+  .console-label {
+    font-size: 12px;
+    padding-inline: 11px;
+  }
+  .game-shelf > .caption {
+    font-size: 12px;
+    margin-block: 13px;
+  }
+  .grid.compact-games {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px 1px;
+  }
+  .console-rack:is([data-platform='switch'], [data-platform='xbox'], [data-platform='epic'])
+    ~ .library
+    .compact-games {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px 0;
+  }
+}
+@media (max-width: 520px) {
+  .console-rack:is([data-platform='switch'], [data-platform='xbox'], [data-platform='epic'])
+    ~ .library
+    .compact-games {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .console-rack[data-platform='steam'] ~ .library .compact-games {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 370px) {
+  .library-mode button {
+    padding: 8px;
+  }
+  .library-mode svg {
+    display: none;
+  }
+  .console-label {
+    padding-inline: 8px;
+  }
+}
+.launch-layer {
+  position: fixed;
+  z-index: 300;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.game-shelf .grid.games [data-flying] {
+  opacity: 0;
+}
+.game-shelf .grid.games[aria-busy='true'] {
+  position: relative;
+}
+.game-shelf .grid.games[aria-busy='true']::before {
+  content: '正在准备模型…';
+  position: absolute;
+  inset: 44px 0 auto;
+  margin-inline: auto;
+  width: fit-content;
+  color: var(--accent);
+  font-weight: 800;
+  background: var(--paper);
+  padding: 9px 18px;
+  border-radius: 24px;
+  box-shadow: var(--depth);
+  animation: preparing-models 0.45s 0.32s both;
+}
+@keyframes preparing-models {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}

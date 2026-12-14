@@ -1,0 +1,197 @@
+.language-picker {
+  display: flex;
+  align-items: center;
+}
+.language-picker .lang-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 38px;
+  height: 38px;
+  padding: 0 10px;
+  color: #217f6f;
+  background: #f5eed7;
+  border-radius: 24px;
+  border: 0;
+  box-shadow: 0 3px 0 #dbcead;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 900;
+}
+.language-picker .lang-trigger:hover,
+.language-picker:has(:popover-open) .lang-trigger {
+  background: #d5f3dc;
+}
+.lang-options {
+  position: absolute;
+  inset: 68px max(4%, calc((100% - 1160px) / 2)) auto auto;
+  max-height: calc(100dvh - 80px);
+  width: 211px;
+  padding: 9px;
+  margin: 0;
+  overflow: auto;
+  color: #624a33;
+  background: #fffdf4;
+  border: 3px solid #fffef9;
+  border-radius: 26px;
+  box-shadow:
+    0 4px 0 #ddcfae,
+    0 12px 40px #533b2136,
+    inset 0 0 0 1px #ede0c2;
+}
+.lang-options:popover-open {
+  animation: unfold-paper 0.18s ease-out;
+  transform-origin: 80% 0;
+}
+.language-picker .lang-options button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  justify-content: start;
+  width: 100%;
+  padding: 11px 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  border: none;
+  border-radius: 19px;
+  background: transparent;
+  color: inherit;
+}
+.lang-options button svg:last-child:not(:first-child),
+.lang-options button svg.lucide-check {
+  margin-left: auto;
+}
+.language-picker .lang-options button:hover {
+  background: #f5eed7;
+}
+.language-picker .lang-options button[aria-pressed='true'] {
+  background: #248873;
+  color: white;
+}
+@media (max-width: 1180px) {
+  .bar .actions {
+    gap: 7px;
+  }
+  .bar .profile > span:last-of-type,
+  .bar .profile svg {
+    display: none;
+  }
+  .bar .profile {
+    padding: 4px;
+  }
+}
+@media (min-width: 841px) {
+  .bar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .bar nav {
+    gap: clamp(2px, 0.45vw, 7px);
+    justify-content: center;
+  }
+  .bar nav a {
+    padding-inline: clamp(8px, 1vw, 14px);
+  }
+  html:lang(en) .bar nav a {
+    padding-inline: clamp(6px, 0.78vw, 11px);
+  }
+}
+@media (min-width: 841px) and (max-width: 1000px) {
+  html:lang(en) .bar nav a {
+    font-size: 13px;
+    padding-inline: 6px;
+  }
+  .bar .actions .lang-trigger span,
+  html:lang(en) .bar nav a svg {
+    display: none;
+  }
+}
+@media (max-width: 840px) {
+  .lang-options {
+    inset-block-start: 53px;
+  }
+  html:lang(en) .bar nav {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  html:lang(en) .bar nav a {
+    flex: none;
+    font-size: clamp(12px, 2.6vw, 14px);
+    padding-inline: clamp(6px, 1.5vw, 12px);
+  }
+}
+@media (max-width: 580px) {
+  .language-picker .lang-trigger span,
+  .portal .port-back span,
+  .portal .port-logout span {
+    display: none;
+  }
+  .language-picker .lang-trigger {
+    padding: 0;
+    min-width: 34px;
+    height: 34px;
+  }
+  .portal .port-header .actions {
+    gap: 6px;
+  }
+  html:lang(en) .bar nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 1px;
+  }
+  html:lang(en) .bar nav a {
+    padding: 7px clamp(3px, calc(6vw - 17px), 7px);
+    font-size: clamp(11px, 3.2vw, 12px);
+  }
+  html:lang(en) .heading {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  html:lang(en) .heading h2 {
+    font-size: 16px;
+  }
+}
+@media (max-width: 395px) {
+  .bar .actions {
+    gap: 4px;
+  }
+  .bar .brand {
+    font-size: 21px;
+    gap: 3px;
+  }
+  .bar .brand img {
+    width: 32px;
+  }
+  .portal .port-header {
+    grid-template-columns: auto 1fr auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lang-options:popover-open {
+    animation: none;
+  }
+}
+
+html:lang(en) .game-shelf .grid.games[aria-busy='true']::before {
+  content: 'Preparing models…';
+}
+
+/* Animal Island UI hardcodes its ring caption. Keep the value and give it a localized accessible label. */
+html:lang(en) .report-ring .chart-center text:not(.chart-center-value) {
+  display: none;
+}
+html:lang(en) .report-ring .chart-center-value {
+  transform: translateY(8px);
+}
+@supports (anchor-name: --language-trigger) and (top: anchor(bottom)) {
+  .language-picker .lang-trigger {
+    anchor-name: --language-trigger;
+  }
+  .language-picker .lang-options {
+    position-anchor: --language-trigger;
+    top: calc(anchor(bottom) + 11px);
+    right: max(12px, calc(anchor(right) - 38px));
+  }
+}

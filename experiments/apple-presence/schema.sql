@@ -1,0 +1,1 @@
+-- Application status is held in memory only. No app tables are created.
