@@ -1,14 +1,7 @@
 # Changelog
 
-## 0.1.0 · 首个自部署预览版
+## Unreleased
 
-- 独立项目配置、双语界面、演示资料和空库启动。
-- 3D 房间、游戏与影视收藏、音乐、时间线、年度总结、名片和 Tier List。
-- Cloudflare 账号、注册策略、可选注册码链接、设备状态与平台连接。
-- 本地 D1 初始化、分步迁移、独立 Node 构建、Docker Compose 和持续集成配置。
-
-### 后续工作
-
-- 核对现有场景和品牌素材的可再分发范围，验证新账号的远程部署与恢复。
-- 继续拆分平台接入和账号管理模块，补充浏览器交互测试。
-- 多人服务的数据导出、删除与保留策略单独规划。
+- [plog.hiripple.com](https://plog.hiripple.com/) is the live demo. Fresh installations open with an empty library. The local sample catalog and its artwork endpoint have been removed.
+- The homepage now loads account settings only when you visit the account page. The accounts, media views and catalog sync code live in separate modules.
+- Added setup guides for Docker, standalone Node.js and Cloudflare.

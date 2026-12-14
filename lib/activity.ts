@@ -1,5 +1,4 @@
 import 'server-only'
-import { demoActivity, demoMode } from './demo.ts'
 import { accountKey } from './identity.ts'
 export { accountKey }
 import { accounts } from './accounts.ts'
@@ -66,7 +65,6 @@ export async function getActivity(
   snapshot = false,
   config?: Awaited<ReturnType<typeof accounts>>,
 ): Promise<Activity> {
-  if (demoMode) return demoActivity()
   const { steam, switch: nx, psn, xbox, epic, douban: films } = config || (await accounts())
   const [valve, nintendoFeed, sony, ms, epicHistory, movies] = await Promise.all([
     steam

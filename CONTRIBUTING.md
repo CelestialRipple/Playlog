@@ -1,11 +1,35 @@
-# Contributing / 贡献指南
+# 参与 Playlog
 
-Use Node.js 24 and `npm ci`. Start with `npm run demo`. Use `npm run cloud:dev` for account flows with a disposable local database. Read [the architecture guide](docs/architecture.md) and [security notes](SECURITY.md).
+## 复现问题
 
-1. Keep a change focused. Describe the problem, behavior and test steps. For UI changes check both languages, desktop, mobile and reduced motion.
-2. Use fictional providers and fixture IDs. Do not commit personal exports, invitation lists, app reports, account IDs, screenshots of real profiles, generated assets from a live catalog, or private keys.
-3. Include tests for new data paths and failure cases. Keep existing migrations immutable. Add a numbered migration for schema changes.
-4. Run `npm run check`, `npm run build` and `npm run cloud:build`. Run `npm run notices` after changing dependencies. Stage your changes and run `npm run audit:files`, then manually review `git diff --cached`.
-5. Include the origin, author, license and redistribution conditions for artwork, fonts, models and icons. Contributions to project code must be available under AGPL-3.0-only.
+写清楚部署方式、版本和最短复现步骤。如果游戏时长或奖杯数不对，说明平台、预期数值和实际数值。可以把游戏名换掉，保留能触发问题的字段，比如空时长、重复的奖杯组或跨年的时间戳。
 
-请用虚构数据复现问题，避免提交真实资料或生成的个人素材。修改跨端功能时分别核对 Next.js 与 Cloudflare。提交前检查暂存区和第三方素材授权。安全问题请按 [SECURITY.md](SECURITY.md) 私下报告。
+请不要上传完整的平台响应、浏览器网络日志、游戏库导出文件或授权页面截图。安全问题请[私下报告](SECURITY.md)。
+
+## 本地开发
+
+使用 Node.js 24，先运行 `npm ci`。只改页面可以用 `npm run dev`。注册、登录和多人主页要用 `npm run cloud:dev`，需要 Wrangler 4。[本地管理员登录方法](cloud/README.md#本地运行) · [代码目录](docs/architecture.md)
+
+## 提交修改
+
+请让一个 PR 解决一个问题。描述如何复现、改了什么、怎样确认修复有效。界面变更最好附上手机和桌面的截图，检查中英文文案。涉及数据源时，用虚构记录写一个能重现问题的测试。
+
+```sh
+npm run check
+npm run build
+npm run cloud:build
+```
+
+`npm run check` 会检查代码风格、类型和测试。两条构建命令都只在本地生成文件。提交前用 `git diff --cached` 看一遍改动，再用 `npm run audit:files` 检查暂存区。
+
+- 改数据库时，追加编号迁移，分别测试空库和升级。
+- 改依赖时，同时更新锁文件和 `npm run notices` 生成的声明。
+- 添加模型、图标或字体时，注明作者、出处和使用许可。提交的项目代码需能按 AGPL-3.0-only 发布。
+
+## Contributing in English
+
+Use Node.js 24 and run `npm ci`. Start the UI with `npm run dev`, or use `npm run cloud:dev` with Wrangler 4 for account changes. See the [Cloudflare guide](cloud/README.md#english-quick-start).
+
+Keep each pull request focused. Include reproduction steps, a regression test with fictional records and the checks you ran. For UI changes, check mobile and desktop in both languages. Never attach real exports or credentials. [Report security issues privately](SECURITY.md).
+
+Run the three checks above and review the staged changes with `npm run audit:files`. Include license information for new assets. Project code is contributed under AGPL-3.0-only.

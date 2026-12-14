@@ -1,28 +1,37 @@
-# 项目结构
+# 从哪里改起
 
-| 路径 | 职责 |
+## 页面
+
+| 你要改的功能 | 入口 |
 | --- | --- |
-| `app/` | Next.js 页面、账号和连接界面、双语视图 |
-| `app/room/`、`app/collection/` | Three.js 房间、共享画布、收藏和时间线 |
-| `app/gamecard/` | 浏览器内的名片和排行制作器 |
-| `app/api/` | 单人模式的服务端路由及演示封面 |
-| `lib/` | 统一记录类型、平台适配、缓存与统计 |
-| `cloud/worker.ts`、`cloud/runtime.ts` | Cloudflare 路由、用户上下文、D1 存储与账号覆盖项 |
-| `cloud/migrations/` | 顺序执行的 D1 变更 |
-| `cloud/project.ts`、`cloud/build.mjs` | 公共配置白名单与隔离构建 |
-| `experiments/apple-presence/` | 当前应用的内存状态与收取端点 |
-| `tests/` | 平台解析、统计、权限、注册和部署测试 |
+| 首页、菜单和页面切换 | `app/dashboard.tsx`、`app/navigation.tsx` |
+| 3D 房间、设备和光照 | `app/room/` |
+| 卡带、光盘、胶片、唱片及共享画布 | `app/collection/` |
+| 封面、时长、成就和详情弹窗 | `app/media/`，对外导出集中在 `app/ui.tsx` |
+| 登录、平台连接、管理员设置 | `app/account/`，由 `app/portal.tsx` 按需加载 |
+| 游戏名片与排行导出 | `app/gamecard/` |
+| 年度统计 | `lib/analysis.ts`、`app/analysis.tsx` |
 
-## 两条请求路径
+## 一次游戏库请求
 
-单人模式由 Next.js 提供页面与接口。`lib/accounts.ts` 先读服务器配置，再应用本机编辑器的加密覆盖项。只在回环地址启用编辑器。演示模式从 `lib/demo.ts` 获取虚构数据，关闭连接管理。
+单人模式由 `app/api/activity/route.ts` 处理请求。`lib/accounts.ts` 合并服务器配置和本机的加密覆盖项，`lib/activity.ts` 读取各平台的缓存或查询上游。
 
-Cloudflare 构建只复制选定源码和静态资源，生成中英文页面。`cloud/bundle.ts` 用 Worker 版的存储、会话与账号实现替换 Node 适配器。请求先解析访问者和目标用户，再进入对应的数据范围。用户连接资料和站点设置加密存入 D1，缓存、用户资料和业务记录仍需作为私有数据管理。应用状态在 Durable Object 的内存中独立维护。
+Cloudflare 请求从 `cloud/worker.ts` 进入。`cloud/runtime.ts` 把授权和缓存限制在当前用户范围内。`cloud/catalog.ts` 读取已保存的记录，`cloud/catalog-sync.ts` 判断何时更新、如何分页，并写回新数据。成就补全单独由 `cloud/progress.ts` 调度。
 
-## 扩展平台
+## 一次账号请求
 
-1. 在 `lib/types.ts` 声明来源和可用能力，使用可选字段表达缺失的数据。
-2. 为平台实现解析器和网络请求。限制上游域名与请求时间，明确缓存键、失效条件和重试行为。
-3. 分别接入 `lib/activity.ts` 和 `cloud/catalog.ts`，检查个人覆盖项、未登录访问及不同用户间的缓存隔离。
-4. 更新连接界面、过滤、名片、图标、双语文案和平台说明。以虚构样本覆盖可用、空响应、私密、限流和部分失败。
-5. 运行 `npm run check` 与两种构建。新增表或字段时追加编号迁移并验证全新安装和已有数据升级。
+`cloud/members.ts` 处理 `/api/account`。检查请求时先看 `cloud/account/` 里对应的模块。
+
+| 模块 | 处理内容 |
+| --- | --- |
+| `session.ts` | 会话 Cookie、登录票据和当前用户 |
+| `auth.ts` | 首次授权、注册、密码与邮箱验证 |
+| `policy.ts` | 注册策略、注册码校验和可向访客公开的字段 |
+| `details.ts` | 访客、本人和管理员各自能读到的资料 |
+| `admin.ts` | 站点配置、权限申请和审批 |
+
+例如要增加一个注册选项，先确认它是否需要发给访客。服务端的 `Settings` 含 SMTP 密码和注册码摘要，访客响应只从 `publicPolicy` 选取字段。对应的测试在 `tests/account-policy.test.ts` 和 `tests/members.test.ts`。
+
+## 两种构建
+
+Next.js 直接构建单人版。Cloudflare 版由 `cloud/build.mjs` 把指定文件复制到临时目录，生成中英文静态页，再由 `cloud/bundle.ts` 打包 Worker。新增顶层目录后，检查构建文件清单和 `.dockerignore`，分别构建一次，避免本机存在的文件在容器或 Worker 中缺失。

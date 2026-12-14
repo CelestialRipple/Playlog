@@ -28,7 +28,7 @@ jobs:
       - run: node scripts/smoke.mjs
       - run: npm run cloud:build
         env:
-          NEXT_PUBLIC_ADMIN_USERNAME: demo-owner
+          NEXT_PUBLIC_ADMIN_USERNAME: test-owner
           NEXT_PUBLIC_SITE_URL: https://playlog.example.org
           NEXT_PUBLIC_TIME_ZONE: Europe/Berlin
   container:

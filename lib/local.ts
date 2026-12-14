@@ -1,6 +1,5 @@
 // Enabled only by the loopback-bound local start commands.
 export function localSettings(headers: Pick<Headers, 'get'>) {
-  if (process.env.NEXT_PUBLIC_PLAYLOG_DEMO === '1') return false
   if (process.env.PLAYLOG_LOCAL_SETTINGS !== '1') return false
   const host = headers.get('host') || ''
   if (!/^(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?$/.test(host)) return false

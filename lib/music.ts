@@ -1,5 +1,4 @@
 import 'server-only'
-import { demoMusic, demoMode } from './demo.ts'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { newest, type MusicLibrary, type Song } from './types.ts'
@@ -11,7 +10,6 @@ export function canShowMusic(local: boolean) {
 
 // Only the local, already filtered snapshot is read. Never invoke Music on a web request.
 export async function readMusic(local: boolean): Promise<MusicLibrary> {
-  if (demoMode) return demoMusic()
   if (!canShowMusic(local)) return { tracks: [] }
   try {
     const data: { importedAt?: string; tracks: (Song & { plays: number })[] } = JSON.parse(
@@ -57,7 +55,6 @@ export async function readMusic(local: boolean): Promise<MusicLibrary> {
   }
 }
 export async function readArtwork(id: string) {
-  if (demoMode) return null
   if (!/^[a-f0-9]{32}$/.test(id)) return null
   return readFile(join(folder, id + '.webp')).catch(() => null)
 }

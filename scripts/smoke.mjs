@@ -61,14 +61,13 @@ try {
   ]) {
     const result = await fetch(origin + path)
     assert.equal(result.status, 200, path)
-    assert.doesNotMatch(await result.text(), /Aurora Ferry|\.playlog\.key|connections\.enc/)
+    assert.doesNotMatch(await result.text(), /\.playlog\.key|connections\.enc/)
   }
   const data = await (await fetch(origin + '/api/activity')).json()
   assert.equal(data.feeds.flatMap((f) => f.history).length, 0)
   assert.equal(data.douban.movies.length, 0)
   assert.equal((await fetch(origin + '/settings')).status, 404)
   assert.equal((await fetch(origin + '/api/connections', { method: 'POST' })).status, 403)
-  assert.equal((await fetch(origin + '/api/sample-art?id=1')).status, 404)
   console.log('Verified the empty site, card, metadata and private routes.')
 } finally {
   child.kill('SIGTERM')

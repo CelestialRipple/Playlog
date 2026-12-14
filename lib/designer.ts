@@ -50,9 +50,7 @@ export function libraryGame(g: Game) {
     title,
     device: g.device,
     alias: [g.name, g.originalName].filter((n) => n && n !== title).join(' '),
-    cover:
-      url?.href ??
-      (g.cover && /^\/api\/sample-art\?id=\d{1,2}$/.test(g.cover) ? g.cover : undefined),
+    cover: url?.href,
     relay: !!url && printHosts.has(url.hostname),
   }
 }

@@ -98,7 +98,7 @@ export default function Navigation({
               aria-label={blogUrl ? tr('个人博客') : tr('游戏名片')}
             >
               <Avatar className="owner-portrait" size={32} src="/sprout.svg" alt="" />
-              <span>{process.env.NEXT_PUBLIC_PLAYLOG_DEMO === '1' ? (tr.en ? 'Demo' : '演示') : ownerName}</span>
+              <span>{ownerName}</span>
               <ArrowUpRight size={14} />
             </a>
           )}

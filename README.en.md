@@ -1,42 +1,58 @@
-# Playlog
+<h1 align="center">
+  <img src="public/sprout.svg" alt="" width="56"><br>
+  Playlog
+</h1>
 
-**A self-hosted log for games, movies and music** · [简体中文](README.md)
+<p align="center">
+  A self-hosted journal for games, movies and music<br>
+  <a href="https://plog.hiripple.com/">Live demo</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="cloud/README.md#english-quick-start">Deploy on Cloudflare</a> ·
+  <a href="README.md">简体中文</a>
+</p>
 
-Playlog turns your activity into a 3D room and a collection of cartridges, discs, film and vinyl. Browse your timeline, explore achievements and yearly summaries, and export a player card or tier list from your library. The interface follows the browser language and supports English and Simplified Chinese.
+<a href="https://plog.hiripple.com/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/lounge-night.webp">
+    <img src="public/lounge.webp" width="100%" alt="Playlog’s seaside gaming room">
+  </picture>
+</a>
 
-![The Playlog room](public/lounge.webp)
+Playlog puts your Steam, Switch, PlayStation, Xbox and Epic games on one shelf. Pick up a cartridge or disc to see when you last played, how many hours you spent with the game and which achievements you unlocked.
 
-## Try the demo
+The room on your homepage changes with the time of day. While you play, the cover of your current game appears on the TV. Scroll down to find movies you’ve marked on Douban and songs you’ve listened to in Apple Music.
 
-Use Node.js 24 and npm. Run the following from the project root.
+[Browse the library](https://plog.hiripple.com/#games) · [Explore the timeline](https://plog.hiripple.com/#timeline) · [See a year in review](https://plog.hiripple.com/#analysis) · [Make a player card](https://plog.hiripple.com/gamecard)
+
+## Quick start
+
+Install Node.js 24 and run these commands from the project directory.
 
 ```sh
 npm ci
-npm run demo
+npm run dev
 ```
 
-Open [localhost](http://127.0.0.1:3000). This mode uses fictional entries with locally generated artwork, no provider accounts and no database. Press Ctrl+C to stop it.
+Open [Settings](http://127.0.0.1:3000/settings), choose a platform and follow the steps to connect your account. Your records will appear on the [homepage](http://127.0.0.1:3000).
 
-## Run your own instance
+The live demo shows the site owner's own collection. Every new installation starts empty and runs independently.
 
-Copy `.env.example` to `.env.local` for a new install. Choose an origin, a permanent lowercase owner ID and a time zone. Only public settings belong in `NEXT_PUBLIC_*`. Set `NEXT_PUBLIC_SOURCE_URL` to the complete source of the deployed version. Rebuild after changing public fields.
+## Deployment
 
-| Mode | Command | Scope |
-| --- | --- | --- |
-| Local | `npm run dev` | Connect providers at [settings](http://127.0.0.1:3000/settings). Keep this server on loopback. |
-| Node | `npm run build` then `npm start` | Single profile using server settings. Keep the local editor disabled. |
-| Docker | `docker compose --env-file .env.local up --build -d` | Single profile on 127.0.0.1 with a persistent data volume. |
-| Cloudflare local | `npm run cloud:dev` | Wrangler 4, local accounts and storage on port 8787. |
-| Cloudflare remote | [Deployment guide](cloud/README.md#english-quick-start) | Workers, D1, Durable Objects, accounts and browser-based connections. |
+| Use case | Setup |
+| --- | --- |
+| Connect accounts from a browser on your computer | [Quick start](#quick-start) |
+| Publish a single profile on your server | [Docker Compose or Node.js](docs/self-hosting.md#english-quick-start) |
+| Give each user a separate account and profile | [Cloudflare Workers and D1](cloud/README.md#english-quick-start) |
 
-The Cloudflare version starts with registration disabled. New profiles are public by default. Users can change visibility, opt into device status, import selected files, and share `/u/<id>`. The status API and embeds require individual grants. The standalone Node version has no multi-user login. Secure any public deployment and check the [security notes](SECURITY.md) before connecting real accounts.
+The Cloudflare version also supports device activity from Apple Shortcuts, local imports, a status API and embeds. Registration starts closed. Users can make their profiles private. The default is public.
 
-Steam, Switch, PlayStation, Xbox and Epic coverage depends on provider access and privacy settings. A missing playtime is unknown. The movie collection uses Douban. Apple Music history comes from an export. Music is separate from the game and film timeline.
+## Why is some playtime missing?
 
-This preview targets **fresh installations**. Do not reuse an older installation's database or encryption keys. Bulk export, account deletion and retention tools for service operators remain on the roadmap.
+A service may report achievements even when it has no playtime to share. Steam can also omit games played through a family library. Playlog keeps the records it can verify and leaves unknown durations blank. See [provider coverage](docs/providers.md).
 
-## Development and license
+## Contributing
 
-Run `npm run check` for lint, types and tests. Run `npm run cloud:build` to build an empty Worker package locally without publishing. Read the [contributing guide](CONTRIBUTING.md) and [release notes](CHANGELOG.md).
+Start with the [project map](docs/architecture.md) and [contribution guide](CONTRIBUTING.md). Please [report security issues privately](SECURITY.md).
 
-The project code is licensed under [AGPL-3.0-only](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for dependencies, fonts, icons, artwork and trademarks.
+Playlog is licensed under [AGPL-3.0-only](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for fonts, icons and other assets.

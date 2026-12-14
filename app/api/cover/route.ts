@@ -7,7 +7,6 @@ import { info } from '../../../lib/steam'
 
 // Some Steam games have a versioned store banner instead of the standard header.jpg.
 export async function GET(request: Request) {
-  if (process.env.NEXT_PUBLIC_PLAYLOG_DEMO === '1') return Response.json({}, { status: 404 })
   const id = new URL(request.url).searchParams.get('id') || ''
   const headers = { 'Cache-Control': 'private, no-store' }
   if (/^steam-\d+$/.test(id)) {

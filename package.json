@@ -16,7 +16,6 @@
     "pile:art": "node scripts/pile-art.mjs",
     "cloud:build": "node --conditions=react-server --env-file-if-exists=.env.local cloud/build.mjs",
     "watch:switch": "node --env-file-if-exists=.env.local scripts/watch-switch.ts",
-    "demo": "node scripts/serve.mjs demo",
     "cloud:setup": "node --conditions=react-server --env-file-if-exists=.env.local cloud/operate.mjs setup",
     "cloud:deploy": "node --conditions=react-server --env-file-if-exists=.env.local cloud/operate.mjs deploy",
     "cloud:dev": "node --conditions=react-server --env-file-if-exists=.env.local cloud/operate.mjs dev",

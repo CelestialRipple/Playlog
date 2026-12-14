@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { readFileSync, readdirSync } from 'node:fs'
 import { migrationSQL, deploymentConfig, publicSettings, localDb } from '../cloud/project.ts'
-import { demoActivity, demoMusic, demoTitles } from '../lib/demo.ts'
 import { localSettings } from '../lib/local.ts'
 
 test('only explicit site metadata is public, remote resource names cannot be paths', () => {
@@ -50,28 +49,21 @@ test('a clean database has exactly one custom admin and no data, login or regist
     assert.equal(db.prepare('SELECT 1 FROM ' + table).get(), undefined)
 })
 
-test('demo covers and IDs are local and never refer to real profiles', () => {
-  const now = Date.UTC(2026, 0, 1)
-  const { feeds, douban } = demoActivity(now)
-  const items = [...feeds.flatMap((f) => f.history), ...douban.movies, ...demoMusic(now).tracks]
-  assert.equal(feeds.length, 5)
-  assert.equal(items.length, 37)
-  assert.equal(new Set(items.map((i) => i.id)).size, items.length)
-  for (const item of items) {
-    assert.match(item.id, /-sample-/)
-    assert.equal(item.cover, '/api/sample-art?id=' + demoTitles.indexOf(item.name))
-  }
-})
-
-test('demo disables local management even on loopback', (t) => {
-  const before = { ...process.env }
+test('public mode leaves the editor closed even from localhost', (t) => {
+  const before = process.env.PLAYLOG_LOCAL_SETTINGS
   t.after(() => {
-    for (const key of ['NEXT_PUBLIC_PLAYLOG_DEMO', 'PLAYLOG_LOCAL_SETTINGS']) {
-      if (before[key] === undefined) delete process.env[key]
-      else process.env[key] = before[key]
-    }
+    if (before === undefined) delete process.env.PLAYLOG_LOCAL_SETTINGS
+    else process.env.PLAYLOG_LOCAL_SETTINGS = before
   })
-  process.env.PLAYLOG_LOCAL_SETTINGS = '1'
-  process.env.NEXT_PUBLIC_PLAYLOG_DEMO = '1'
+  delete process.env.PLAYLOG_LOCAL_SETTINGS
   assert.equal(localSettings(new Headers({ host: 'localhost:3000' })), false)
+  process.env.PLAYLOG_LOCAL_SETTINGS = '1'
+  assert.equal(localSettings(new Headers({ host: 'localhost:3000' })), true)
+  assert.equal(localSettings(new Headers({ host: 'playlog.example.org' })), false)
+  assert.equal(
+    localSettings(
+      new Headers({ host: 'localhost:3000', 'x-forwarded-host': 'playlog.example.org' }),
+    ),
+    false,
+  )
 })
