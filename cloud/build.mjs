@@ -97,8 +97,8 @@ try {
     'package.json',
   ])
     cpSync(src, join(work, src))
-  cpSync('app/collection', join(work, 'app/collection'), { recursive: true })
-  cpSync('app/room', join(work, 'app/room'), { recursive: true })
+  for (const dir of ['app/collection', 'app/room', 'app/account', 'app/media'])
+    cpSync(dir, join(work, dir), { recursive: true })
   symlinkSync(resolve('node_modules'), join(work, 'node_modules'), 'dir')
   // The Worker chooses the prerendered language without changing public URLs.
   // Neither variant includes personal snapshots or account state.

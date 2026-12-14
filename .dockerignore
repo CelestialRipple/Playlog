@@ -17,6 +17,8 @@
 !experiments/apple-presence/worker.ts
 !cloud/
 !cloud/*.ts
+!cloud/account/
+!cloud/account/*.ts
 !LICENSE
 !THIRD_PARTY_NOTICES.md
 !docs/

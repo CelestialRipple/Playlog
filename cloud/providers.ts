@@ -2,7 +2,7 @@ import { connect, InvalidConnection } from '../lib/connections.ts'
 import { connectHistory, startHistory } from '../lib/nintendo-history.ts'
 import { sources } from '../lib/types.ts'
 import { changeAccount, scope, type Env } from './runtime.ts'
-import { refreshHistory } from './catalog.ts'
+import { refreshHistory } from './catalog-sync.ts'
 import { cancelScan, drainScan, queueProgress, scanStatus, supported } from './progress.ts'
 import { db, limit, field, mac, one, privateReply, Problem, seal, unseal } from './secure.ts'
 
