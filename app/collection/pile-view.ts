@@ -3,7 +3,8 @@ import { printFace, platformMark, type Print } from './print'
 import { completed, formatFor, formats } from './spec'
 import { cell, perSheet, renderer } from './pile-render'
 import { tank, sizeOf, hitTest, type PileInput } from './pile-layout'
-import { artwork } from './cover-sheet'
+import { loadPileArt } from './pile-art'
+import { apiPath, hosted } from '../space'
 
 function stamps(games: Game[]) {
   const marks = new Map<Platform, Print['icon']>()
@@ -23,8 +24,7 @@ function stamps(games: Game[]) {
     const y = Math.floor((index % perSheet) / 16) * cell
     const format = formatFor(game)
     const { width, height } = formats[format]
-    function print(art?: Awaited<ReturnType<typeof artwork>>) {
-      const tile = art?.indices[game.id]
+    function print(image: HTMLImageElement | null = null, tile?: number) {
       c.save()
       c.clearRect(x, y, cell, cell)
       c.translate(x + cell / 2, y + cell / 2)
@@ -44,7 +44,7 @@ function stamps(games: Game[]) {
           device: game.device || '',
           serial: game.id.split('-').pop()!.toUpperCase(),
           gold: completed(game.progress),
-          image: tile == null ? null : art!.image,
+          image,
           tile,
         },
         false,
@@ -121,29 +121,44 @@ export function play(
   function requestDraw() {
     if (!drawFrame && !signal.aborted) drawFrame = requestAnimationFrame(draw)
   }
-  function print(art?: Awaited<ReturnType<typeof artwork>>) {
-    cancelAnimationFrame(stampFrame)
-    let next = 0
-    function batch() {
-      const end = Math.min(tiles.length, next + 32)
-      while (next < end) {
-        const tile = tiles[next++]
-        tile.print(art)
-        if (next % perSheet === 0 || next === tiles.length) view.update(tile.sheet)
-      }
-      if (next < tiles.length) stampFrame = requestAnimationFrame(batch)
-      if (idle || next === tiles.length) requestDraw()
+  // Draw placeholders during the fall. Covers that arrive early replace a
+  // pending placeholder instead of getting painted over on the next frame.
+  const pending = new Map<number, Pick<Print, 'image' | 'tile'>>()
+  tiles.forEach((_, i) => pending.set(i, { image: null }))
+  const dirty = new Set<HTMLCanvasElement>()
+  let art = 0
+  let lastUpload = 0
+  function batch(now: number) {
+    stampFrame = 0
+    let budget = 32
+    for (const [i, { image, tile }] of pending) {
+      pending.delete(i)
+      tiles[i].print(image, tile)
+      if (image) art++
+      dirty.add(tiles[i].sheet)
+      if (--budget === 0) break
     }
-    batch()
+    // Each update uploads a whole 128-piece texture, even when only one
+    // cover changed. Coalesce updates and redraw even after physics sleeps.
+    if (!lastUpload || now - lastUpload >= 100) {
+      dirty.forEach(view.update)
+      dirty.clear()
+      lastUpload = now
+      canvas.dataset.art = String(art)
+      requestDraw()
+    }
+    if (pending.size || dirty.size) stampFrame = requestAnimationFrame(batch)
   }
-  print()
-  artwork()
-    .then((art) => {
-      if (!art || signal.aborted) return
-      canvas.dataset.art = String(tiles.filter((_, i) => art.indices[games[i].id] != null).length)
-      print(art)
-    })
-    .catch(() => {})
+  stampFrame = requestAnimationFrame(batch)
+  void loadPileArt(
+    games,
+    signal,
+    (i, cover) => {
+      pending.set(i, cover)
+      if (!stampFrame) stampFrame = requestAnimationFrame(batch)
+    },
+    hosted ? apiPath('pile') : undefined,
+  ).catch(() => {})
   function send(msg: PileInput) {
     worker.postMessage({ ...msg, generation })
   }

@@ -10,6 +10,7 @@ import { captchaAnswer } from '../cloud/captcha.ts'
 import type { Env } from '../cloud/runtime.ts'
 import { digest, seal } from '../cloud/secure.ts'
 import { keyFor } from '../cloud/runtime.ts'
+import { pileKey } from '../cloud/pile-key.ts'
 import { passwordProof } from '../lib/password-proof.ts'
 import { registrationNoticeVersion, invitationFile } from '../lib/registration.ts'
 import { initialProfile } from '../lib/gamecard.ts'
@@ -129,6 +130,12 @@ test('Cloud accounts, one-time codes, per-user cache, grants and session revocat
   let rateLimited = true
   t.mock.method(globalThis, 'fetch', async (input: URL, init: RequestInit) => {
     const url = new URL(input)
+    if (
+      url.href === 'https://image.api.playstation.com/print?w=128&h=128' &&
+      init.credentials === 'omit' &&
+      !init.headers
+    )
+      return new Response('art', { headers: { 'Content-Type': 'image/jpeg' } })
     if (url.pathname.endsWith('/oauth/token'))
       return Response.json({
         access_token: 'test-only',
@@ -390,6 +397,8 @@ test('Cloud accounts, one-time codes, per-user cache, grants and session revocat
   for (const route of [
     '/api/opening',
     '/api/activity',
+    '/api/pile',
+    '/api/u/owner/pile?game=psn-archive',
     '/api/status',
     '/api/u/owner/gamecard',
     '/u/owner',
@@ -543,14 +552,38 @@ test('Cloud accounts, one-time codes, per-user cache, grants and session revocat
   await post({ action: 'card', card: { ...initialProfile, bio: '我的自定义介绍' } }, root)
   assert.equal((await get('/api/gamecard')).profile.bio, '我的自定义介绍')
   const archived = {
-    platform: 'psn',
-    kind: 'game',
+    platform: 'psn' as const,
+    kind: 'game' as const,
     id: 'psn-archive',
+    cover: 'https://image.api.playstation.com/print',
     name: 'Archive Test',
     progress: { unlocked: 3, total: 4 },
   }
   const insertArchive = sql.prepare('INSERT INTO shelf(k,value,updated) VALUES(?,?,?)')
   insertArchive.run('archive-v1-psn', JSON.stringify([archived]), Date.now())
+  assert.deepEqual(await get('/api/pile'), [])
+  insertArchive.run('pile-v1', '2', Date.now())
+  const key = pileKey(archived)
+  insertArchive.run('pile-v1-0', JSON.stringify({ keys: [key], image: 'AQ==' }), Date.now())
+  insertArchive.run(
+    'pile-v1-1',
+    JSON.stringify({ keys: [key, 'removed'], image: 'Ag==' }),
+    Date.now(),
+  )
+  const strips = [{ games: [['psn-archive']], src: 'data:image/webp;base64,AQ==' }]
+  assert.deepEqual(await get('/api/pile'), strips)
+  assert.deepEqual(await get('/api/u/owner/pile', user), strips)
+  assert.deepEqual(await get('/api/u/alice/pile', root), [])
+  assert.deepEqual(await get('/api/u/alice/pile?game=psn-archive', user), [null])
+  const cover = await run('/api/pile?game=psn-archive')
+  assert.equal(cover.headers.get('cache-control'), 'private, no-store')
+  assert.deepEqual(await cover.json(), ['data:image/jpeg;base64,YXJ0'])
+  assert.equal((await run('/api/pile?url=https://example.org/')).status, 400)
+  assert.equal((await run('/api/pile?game=a&game=a')).status, 400)
+  assert.equal(
+    (await run('/api/pile?game=a&game=b&game=c&game=d&game=e&game=f&game=g')).status,
+    400,
+  )
   insertArchive.run(
     'archive-preview-v1',
     JSON.stringify({ feeds: [{ platform: 'psn', history: [archived] }], douban: { movies: [] } }),
@@ -568,6 +601,8 @@ test('Cloud accounts, one-time codes, per-user cache, grants and session revocat
   assert.equal((await get('/api/achievements?detail=psn-archive')).progress.unlocked, 3)
   assert.doesNotMatch(JSON.stringify(await get('/api/u/alice/activity')), /Archive Test/)
   sql.exec("INSERT INTO links VALUES('owner','psn','',0)")
+  assert.deepEqual(await get('/api/pile'), [])
+  assert.deepEqual(await get('/api/pile?game=psn-archive'), [null])
   assert.doesNotMatch(JSON.stringify(await get('/api/activity')), /Archive Test/)
   assert.doesNotMatch(JSON.stringify(await get('/api/opening')), /Archive Test/)
   sql.exec(

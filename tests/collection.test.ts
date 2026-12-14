@@ -24,6 +24,77 @@ import { createPile } from '../app/collection/pile-world.ts'
 import { sizeOf, tank, hitTest, type Piece } from '../app/collection/pile-layout.ts'
 import { shell } from '../app/collection/models.ts'
 import { artwork } from '../app/collection/cover-sheet.ts'
+import { coverJobs, loadPileArt } from '../app/collection/pile-art.ts'
+import type { Game } from '../lib/types.ts'
+
+test('游戏盒按图片合并请求，限制同源批次，同名借图保留版本号', () => {
+  const games: Game[] = Array.from({ length: 7 }, (_, i) => ({
+    id: 'psn-' + i,
+    platform: 'psn',
+    kind: 'game',
+    name: 'Title ' + i,
+    cover: 'https://image.api.playstation.com/' + i,
+  }))
+  games.push(
+    { ...games[0], id: 'psn-duplicate' },
+    { ...games[0], id: 'xbox-1', platform: 'xbox', name: 'Example® II', cover: undefined },
+    {
+      ...games[0],
+      id: 'steam-1',
+      platform: 'steam',
+      name: 'EXAMPLE II',
+      cover: 'https://example.org/game.jpg',
+    },
+    { ...games[0], id: 'other', name: 'Example III', cover: undefined },
+    { ...games[0], id: 'unsafe', name: 'Unsafe', cover: 'https://example.org/img?token=hidden' },
+  )
+  const { direct, relay } = coverJobs(games, new Set(games.keys()))
+  assert.deepEqual(
+    relay.map((batch) => batch.length),
+    [6, 1],
+  )
+  assert.deepEqual(relay[0][0].indices, [0, 7])
+  assert.deepEqual(
+    direct.map((job) => job.indices),
+    [[8, 9]],
+  )
+})
+
+test('游戏盒复用当前快照的贴图，同一游戏在其他玩家页面重新取图，关闭后不绘制', async (t) => {
+  const game: Game = { kind: 'game', platform: 'steam', id: 'steam-1', name: 'Example' }
+  const calls: string[] = []
+  const controller = new AbortController()
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    calls.push(url)
+    return Response.json([{ games: [[game.id]], src: 'data:image/webp;base64,AA==' }])
+  })
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'Image')
+  Object.defineProperty(globalThis, 'Image', {
+    configurable: true,
+    value: class {
+      naturalWidth = 2048
+      async decode() {}
+    },
+  })
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'Image', original)
+    else Reflect.deleteProperty(globalThis, 'Image')
+  })
+  const painted: number[] = []
+  const draw = (i: number) => {
+    painted.push(i)
+  }
+  const first = '/api/u/first/pile'
+  const other = '/api/u/other/pile'
+  await loadPileArt([game], controller.signal, draw, first)
+  await loadPileArt([game], controller.signal, draw, first)
+  await loadPileArt([{ ...game }], controller.signal, draw, other)
+  const closing = loadPileArt([{ ...game }], controller.signal, draw, other)
+  controller.abort()
+  await closing
+  assert.deepEqual(calls, [first, other, other])
+  assert.deepEqual(painted, [0, 0, 0])
+})
 
 test('多人版只使用当前玩家的封面，不请求全站缩略图', async (t) => {
   const original = process.env.NEXT_PUBLIC_PLAYLOG_PORTAL

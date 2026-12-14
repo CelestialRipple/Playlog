@@ -65,6 +65,17 @@ PLAYLOG_D1_ID=
 - 回滚代码前确认旧版兼容当前数据库。回滚 Worker 不会撤销 D1 迁移。若必须还原数据，先停写，再在隔离库验证备份、密钥和对应版本，确认影响后切换。丢失 `SESSION_KEY` 会影响账号和已加密的平台配置。
 - 参考 [D1 迁移文档](https://developers.cloudflare.com/d1/reference/migrations/)、[D1 备份恢复](https://developers.cloudflare.com/d1/reference/time-travel/) 和 [Worker Secrets](https://developers.cloudflare.com/workers/configuration/secrets/)。
 
+## 游戏盒缩略图（可选）
+
+游戏盒会按当前玩家的游戏库加载图片。站长的公开游戏库很大时，可以把常用封面预先压成小图，减少访客首次打开时的请求。先确认站点地址和对应的 D1 数据库名，替换示例值后执行。
+
+```sh
+NEXT_PUBLIC_SITE_URL=https://playlog.example.org npm run pile:art -- --cloud
+npx wrangler d1 execute playlog-db --remote --file=.data/pile-art/covers.sql
+```
+
+第一步只读取公开目录和封面，第二步更新站长的 `pile-v1` 缓存。可在第一步末尾加 `--search-steam`，把缺图且没有同名封面的公开游戏名发给 Steam 商店检索。只有唯一同名结果会被采用。新游戏会单独加载，移除游戏后包含该游戏的整组缩略图会失效。需要更新缓存时重新运行这两步。
+
 ## English quick start
 
 Install Node.js 24 and set up a [workers.dev subdomain](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/). Start the wizard from the project root.
@@ -88,3 +99,14 @@ Open `.data/cloud/<worker>/admin-login.txt` and verify the URL on line one. Use 
 - **Account recovery.** Run `npm run deploy -- --admin` from the matching checkout. This checks migrations and replaces the previous code.
 - **Local preview.** Run `npm ci` and `npm run cloud:dev`. Use line two of `.data/cloud-local/admin-login.txt` at the [local admin page](http://localhost:8787/account#admin). The local database and keys are separate.
 - **Manual deployment.** For an existing dedicated empty database, use the environment settings in the example above. Run `npm ci`, `npx wrangler login` and `npx wrangler whoami`. Set `CLOUDFLARE_ACCOUNT_ID` if you have multiple accounts. Run `npm run cloud:setup -- --remote` once. For subsequent deployments, use the same settings with `npm run cloud:deploy -- --remote`.
+
+### Optional Game Box thumbnails
+
+The box loads covers on demand for each profile. To speed up the first visit to a large public admin library, substitute your site URL and matching D1 database name below.
+
+```sh
+NEXT_PUBLIC_SITE_URL=https://playlog.example.org npm run pile:art -- --cloud
+npx wrangler d1 execute playlog-db --remote --file=.data/pile-art/covers.sql
+```
+
+The first command reads the public catalog and artwork. Append `--search-steam` to send public titles still missing artwork to Steam Store search. Only a single exact title match qualifies. The second command updates the admin’s `pile-v1` cache. New games load individually. Removing a game invalidates the strip containing its cover. Repeat both steps to refresh the cache.

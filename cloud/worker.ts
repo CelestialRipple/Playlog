@@ -11,6 +11,7 @@ import { shortcutKeys } from './shortcuts.ts'
 import { profile, publicCard } from './gamecard.ts'
 import { rememberProgress, queueProgress, drainScan } from './progress.ts'
 import { designerData, printCover } from '../lib/designer.ts'
+import { pileCovers, pileStrips } from './pile.ts'
 import appWorker, { currentApp, type AppEnv } from '../experiments/apple-presence/worker.ts'
 import { type Env, within, safeJSON, rows, linksFor } from './runtime.ts'
 import { opening, getActivity } from './catalog.ts'
@@ -68,6 +69,19 @@ async function api(url: URL, env: AppEnv, canManage: boolean, ctx: Context) {
   if (url.pathname === '/api/opening' && !url.search) return reply(await opening())
   if (url.pathname === '/api/gamecard' && !url.search) return reply(await publicCard())
   const params = url.searchParams
+  if (url.pathname === '/api/pile') {
+    if (!url.search) return reply(await pileStrips())
+    const ids = params.getAll('game')
+    if (
+      !ids.length ||
+      ids.length > 6 ||
+      ids.length !== params.size ||
+      new Set(ids).size !== ids.length ||
+      ids.some((id) => !id || id.length > 150)
+    )
+      return empty(400)
+    return reply(await pileCovers(ids))
+  }
   if (url.pathname === '/api/activity' && !url.search) {
     const data = { ...(await getActivity()), canManage }
     const [{ app }, movies] = await Promise.all([
@@ -202,7 +216,7 @@ const worker = {
       const event = path.match(/^\/v1\/events\/([a-z][a-z0-9_-]{2,29})$/)
       if (event) return await shortcut(req, env, event[1])
       const match = path.match(
-        /^\/api\/u\/([a-z][a-z0-9_-]{2,29})\/(status(?:\/games|\/other)?|opening|activity|gamecard|achievements|cover|avatar)$/,
+        /^\/api\/u\/([a-z][a-z0-9_-]{2,29})\/(status(?:\/games|\/other)?|opening|activity|gamecard|achievements|cover|pile|avatar)$/,
       )
       const embed = path.match(/^\/embed\/([a-z][a-z0-9_-]{2,29})$/)
       if (match) url.pathname = '/api/' + match[2]
@@ -239,7 +253,7 @@ const worker = {
         embed ||
         match ||
         publicApi ||
-        /^\/api\/(opening|activity|gamecard|achievements|cover)$/.test(url.pathname)
+        /^\/api\/(opening|activity|gamecard|achievements|cover|pile)$/.test(url.pathname)
       ) {
         const uid = match?.[1] || embed?.[1] || owner
         const user = await member(env, uid)

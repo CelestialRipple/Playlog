@@ -3,12 +3,12 @@ import { distinctTitles, displayTitle, recentGames, type Feed, type Game } from 
 
 // Only these CDNs need a same-origin copy for Canvas. The client supplies a game
 // ID, never a remote URL. Resolve it against the same player's saved library.
-const printHosts = new Set([
+export const printHosts = new Set([
   'image.api.playstation.com',
   'atum-img-lp1.cdn.nintendo.net',
   'nxapi-presence.fancy.org.uk',
 ])
-function artwork(game: Game) {
+export function printSource(game: Pick<Game, 'cover' | 'banner'>) {
   for (const src of [game.cover, game.banner]) {
     if (!src || !URL.canParse(src)) continue
     const url = new URL(src)
@@ -42,7 +42,7 @@ export function designerData(uid: string, signedIn: boolean, profile: CardProfil
   }
 }
 export function libraryGame(g: Game) {
-  const url = artwork(g)
+  const url = printSource(g)
   const title = displayTitle(g)
   return {
     id: g.id,
@@ -58,11 +58,17 @@ export type PlayerLibrary = ReturnType<typeof designerData>
 export type LibraryGame = PlayerLibrary['games'][number]
 
 export async function printCover(feeds: Feed[], id: string) {
+  const game = recentGames(feeds).find((g) => !g.software && g.id === id)
+  return fetchPrintCover(game && printSource(game))
+}
+
+export async function fetchPrintCover(url?: URL, small = false) {
   const missing = () =>
     new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } })
-  const game = recentGames(feeds).find((g) => !g.software && g.id === id)
-  const url = game && artwork(game)
-  if (!url || !printHosts.has(url.hostname)) return missing()
+  if (!url || url.protocol !== 'https:' || url.port || !printHosts.has(url.hostname))
+    return missing()
+  if (small && url.hostname === 'image.api.playstation.com' && !url.search)
+    url.search = '?w=128&h=128'
   try {
     const res = await fetch(url.href, {
       redirect: 'error',
@@ -70,7 +76,7 @@ export async function printCover(feeds: Feed[], id: string) {
       signal: AbortSignal.timeout(9000),
     })
     const type = res.headers.get('content-type')?.split(';')[0] || ''
-    const max = 6 * 1024 * 1024
+    const max = (small ? 2 : 6) * 1024 * 1024
     if (
       !res.ok ||
       !/^image\/(jpeg|png|webp|avif)$/i.test(type) ||
