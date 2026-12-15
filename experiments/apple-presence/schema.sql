@@ -1,1 +1,1 @@
--- Application status is held in memory only. No app tables are created.
+-- Each player has one expiring snapshot in Durable Object storage. No D1 tables are needed.

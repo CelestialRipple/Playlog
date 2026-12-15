@@ -9,7 +9,7 @@ import { getActivity } from '../../../lib/activity'
 export async function GET(request: Request) {
   const config = await accounts()
   const activity = await getActivity(false, config)
-  const apps = gameActive(activity.feeds) ? {} : await recentApp(localSettings(request.headers))
+  const apps = await recentApp(localSettings(request.headers), gameActive(activity.feeds))
   const id = config.douban?.id
   if (id)
     after(async () => {

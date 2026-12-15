@@ -34,15 +34,20 @@ export function roomState(
 ) {
   if (initializing && !preview) return { mode: null, game: undefined, live: false, app: undefined }
   // History age is independent of presence. Expired live reads arrive as unknown.
-  const online = feeds.filter((f) => !f.failed && gameActive([f]))
+  const devices = feeds.filter(
+    (f): f is Feed & { platform: LivePlatform } => !f.failed && hasPresence(f.platform),
+  )
+  const online = devices.filter((f) => gameActive([f]))
   const current =
     online.find((f) => f.presence.state === 'playing' && f.presence.current) ?? online[0]
-  const app = !gameActive(feeds) ? visibleApp(event, now) : undefined
-  const active = current && hasPresence(current.platform) ? current.platform : undefined
-  const mode = preview ?? active ?? app?.device ?? 'psn'
+  const app = current ? undefined : visibleApp(event, now)
+  const away = devices.find((f) => f.presence.state === 'away')
+  const mode = preview ?? current?.platform ?? app?.device ?? away?.platform ?? 'psn'
   const feed = feeds.find((f) => f.platform === mode)
   const live =
-    feed?.presence.state === 'playing' && online.includes(feed) ? feed.presence.current : undefined
+    feed?.presence.state === 'playing' && online.some((f) => f === feed)
+      ? feed.presence.current
+      : undefined
   const saved = live && feed?.history.find((g) => g.id === live.id)
   const history = feed?.history.filter((g) => !g.unplayed && !g.software)
   const last = (mode === 'psn' && history?.find((g) => g.device?.includes('PS5'))) || history?.[0]
@@ -61,10 +66,11 @@ export function roomState(
 // A Shortcut reports a single event. It never proves the device is still online.
 export function islandState(feeds: Feed[], event: AppEvent | undefined, now: number) {
   const devices = feeds.filter((f) => hasPresence(f.platform) && f.configured)
-  const active = devices.filter((f) => !f.failed && gameActive([f]))
-  const online = active.filter((f) => f.presence.state !== 'away')
-  const app = active.length ? undefined : visibleApp(event, now)
+  const online = devices.filter((f) => !f.failed && gameActive([f]))
+  const app = online.length ? undefined : visibleApp(event, now)
+  const summary =
+    online.length || app ? online : devices.filter((f) => !f.failed && f.presence.state === 'away')
   const offline =
     devices.length > 0 && devices.every((f) => !f.failed && f.presence.state === 'offline')
-  return { summary: online.length ? online : active, app, offline }
+  return { summary, app, offline }
 }

@@ -14,7 +14,14 @@ import { daylight, roomPoster } from '../app/room/daylight.ts'
 import { greeting, greetingSeconds } from '../app/room/greeting.ts'
 import { tiltReader } from '../app/room/tilt.ts'
 import { roomState, appAge, islandState } from '../app/room/state.ts'
-import { appLifetime, type AppEvent, type Game, type Feed } from '../lib/types.ts'
+import {
+  appLifetime,
+  appSnapshot,
+  gameActive,
+  type AppEvent,
+  type Game,
+  type Feed,
+} from '../lib/types.ts'
 
 const now = Date.parse('2026-12-12T08:00:00Z')
 const phone: AppEvent = { device: 'iPhone', app: '音乐', at: new Date(now).toISOString() }
@@ -49,7 +56,18 @@ test('状态岛优先显示在线设备，区分同步失败、离开与全部�
   const state = islandState([other, away, playing, feed], phone, now)
   assert.deepEqual(state.summary, [other, playing])
   assert.equal(state.app, undefined)
-  assert.deepEqual(islandState([away], phone, now).summary, [away])
+  assert.deepEqual(islandState([away], phone, now).summary, [])
+  assert.deepEqual(islandState([away], phone, now).app, phone)
+  assert.deepEqual(islandState([away], undefined, now).summary, [away])
+  assert.equal(roomState([away], phone, now).mode, 'iPhone')
+  assert.equal(roomState([away], undefined, now).mode, 'switch')
+  const Mac = new Date(now - appLifetime + 1).toISOString()
+  const reports = { app: phone, appTimes: { Mac, iPhone: phone.at } }
+  assert.deepEqual(appSnapshot(reports, now, gameActive([other])), { appTimes: reports.appTimes })
+  assert.deepEqual(appSnapshot(reports, now + 1, gameActive([playing])), {
+    appTimes: { iPhone: phone.at },
+  })
+  assert.deepEqual(appSnapshot(reports, now + appLifetime), {})
   assert.equal(islandState([feed], undefined, now).offline, true)
   assert.equal(islandState([{ ...feed, failed: true }], undefined, now).offline, false)
   assert.equal(islandState([], undefined, now).offline, false)

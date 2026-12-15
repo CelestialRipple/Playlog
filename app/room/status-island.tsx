@@ -1,15 +1,15 @@
 import { useT } from '../language'
 import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronUp, CircleDashed, Laptop, MoonStar, Smartphone } from 'lucide-react'
-import { labels, livePlatforms, type AppEvent, type Feed } from '../../lib/types'
+import { labels, livePlatforms, recentTime, type AppSnapshot, type Feed } from '../../lib/types'
 import { PlatformIcon, status } from '../ui'
 import { appAge, islandState } from './state'
 import './status-island.css'
 
 const personal = { Mac: Laptop, iPhone: Smartphone }
-type Props = { feeds: Feed[]; app?: AppEvent; now: number; loading: boolean }
+type Props = AppSnapshot & { feeds: Feed[]; appSyncFailed?: boolean; now: number; loading: boolean }
 
-export function StatusIsland({ feeds, app: event, now, loading }: Props) {
+export function StatusIsland({ feeds, app: event, appTimes, appSyncFailed, now, loading }: Props) {
   const tr = useT()
 
   const [mode, setMode] = useState<'closed' | 'peek' | 'pinned'>('closed')
@@ -121,12 +121,23 @@ export function StatusIsland({ feeds, app: event, now, loading }: Props) {
         {(['Mac', 'iPhone'] as const).map((name) => {
           const Icon = personal[name]
           const report = app?.device === name ? app : undefined
+          const at = recentTime(appTimes?.[name] ?? report?.at, now)
           return (
-            <span key={name} data-state={report ? 'recent' : 'unknown'} title={report?.app}>
+            <span
+              key={name}
+              data-state={at ? 'recent' : 'unknown'}
+              title={report?.app ?? (at ? new Date(at).toLocaleString(tr.locale) : undefined)}
+            >
               <Icon aria-hidden />
               <b>{name}</b>
               <small>
-                {report ? appAge(report.at, now) : loading ? tr('同步中') : tr('暂无动态')}
+                {at
+                  ? appAge(at, now)
+                  : loading
+                    ? tr('同步中')
+                    : appSyncFailed
+                      ? tr('暂不可用')
+                      : tr('暂无上报')}
               </small>
             </span>
           )

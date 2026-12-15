@@ -1,4 +1,5 @@
 import { cacheSeconds } from '../lib/sync-policy.ts'
+import { appSnapshot, gameActive, type AppSnapshot } from '../lib/types.ts'
 import { Buffer } from 'node:buffer'
 import { requestLocale } from '../lib/locale.ts'
 import { accountRequest } from './members.ts'
@@ -33,12 +34,13 @@ const reply = (body: unknown, status = 200) => new Response(safeJSON(body), { he
 const empty = (status: number) => new Response(null, { headers, status })
 
 type Context = { waitUntil(task: Promise<unknown>): void }
+async function readReports(env: AppEnv): Promise<AppSnapshot> {
+  const response = await currentApp(env)
+  if (!response.ok) throw Error('Status unavailable')
+  return response.json()
+}
 function readOther(feeds: StatusFeed[], env: AppEnv) {
-  return otherStatus(feeds, async () => {
-    const response = await currentApp(env)
-    if (!response.ok) throw Error('Status unavailable')
-    return (await response.json()).app
-  })
+  return otherStatus(feeds, async () => (await readReports(env)).app)
 }
 
 const allowed = 'GET, HEAD, OPTIONS'
@@ -84,13 +86,14 @@ async function api(url: URL, env: AppEnv, canManage: boolean, ctx: Context) {
   }
   if (url.pathname === '/api/activity' && !url.search) {
     const data = { ...(await getActivity()), canManage }
-    const [{ app }, movies] = await Promise.all([
-      readOther(data.feeds, env),
+    const [apps, movies] = await Promise.all([
+      readReports(env)
+        .then((reports) => appSnapshot(reports, Date.now(), gameActive(data.feeds)))
+        .catch(() => ({ appSyncFailed: true })),
       firstReel(data.douban.movies, rows).catch(() => data.douban.movies),
     ])
     data.douban.movies = movies
-    if (app) return reply({ ...data, app: { device: app.device, app: app.name, at: app.at } })
-    return reply(data)
+    return reply({ ...data, ...apps })
   }
   if (url.pathname === '/api/achievements' && params.size === 1) {
     const detail = params.get('detail')

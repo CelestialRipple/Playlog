@@ -59,10 +59,11 @@ test('Separate other endpoint respects game priority, app expiry, and field filt
     debug: 'private',
   }
   const read = t.mock.fn(async () => event)
-  for (const state of ['online', 'playing', 'away'] as const) {
+  for (const state of ['online', 'playing'] as const) {
     assert.deepEqual(await otherStatus([feed(state)], read), { state: 'suppressed', app: null })
   }
   assert.equal(read.mock.callCount(), 0)
+  assert.equal((await otherStatus([feed('away')], read)).state, 'recent')
   const feeds = [feed('offline')]
   assert.deepEqual(await otherStatus(feeds, read), {
     state: 'recent',

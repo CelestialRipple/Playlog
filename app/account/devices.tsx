@@ -41,7 +41,7 @@ export function DevicePanel({
       setNotice(
         res.at
           ? tr('已收到 ') + device + tr(' 上报 · ') + new Date(res.at).toLocaleString(tr.locale)
-          : tr('最新状态中没有这台设备的上报。请在设备上运行快捷指令后再检查。'),
+          : tr('过去 6 小时未收到这台设备的上报。请运行一次快捷指令后再检查。'),
       )
     } else {
       setSecret(res.token || '')
@@ -51,9 +51,9 @@ export function DevicePanel({
   return (
     <Section title={device + tr(' 快捷指令')}>
       <p>
-        {tr('游戏离线时，')}
+        {tr.en && 'Your '}
         {info.user!.published ? tr('公开') : tr('私密')}
-        {tr('主页会显示最近打开的应用。两台设备只保留最新一条，最多 6 小时。')}
+        {tr('主页会显示 Mac 和 iPhone 各自的最近上报时间。两台设备只保留最新的一个应用名，游戏平台在线时隐藏。每次上报的有效期为 6 小时。')}
       </p>
       {state === 'shared' && (
         <p>

@@ -155,9 +155,16 @@ export interface Song extends Work {
 }
 export type MusicLibrary = { importedAt?: string; tracks: Song[] }
 export type AppEvent = { device: 'Mac' | 'iPhone'; app: string; at: string }
+export type AppTimes = Partial<Record<AppEvent['device'], string>>
+export type AppSnapshot = { app?: AppEvent; appTimes?: AppTimes }
 export const appLifetime = 6 * 60 * 60 * 1000
 export function gameActive(feeds: Pick<Feed, 'presence'>[]) {
-  return feeds.some((f) => ['online', 'playing', 'away'].includes(f.presence.state))
+  return feeds.some((f) => f.presence.state === 'playing' || f.presence.state === 'online')
+}
+export function recentTime(at: string | undefined, now: number) {
+  if (typeof at !== 'string') return
+  const age = now - Date.parse(at)
+  if (age >= -60000 && age < appLifetime) return new Date(at).toISOString()
 }
 export function visibleApp(event: AppEvent | undefined, now: number) {
   if (
@@ -169,9 +176,24 @@ export function visibleApp(event: AppEvent | undefined, now: number) {
     typeof event.at !== 'string'
   )
     return
-  const age = now - Date.parse(event.at)
-  if (age >= -60000 && age < appLifetime)
-    return { device: event.device, app: event.app, at: new Date(event.at).toISOString() }
+  const at = recentTime(event.at, now)
+  if (at) return { device: event.device, app: event.app, at }
+}
+
+// Device rows only need times. Do not expose the app name while gaming.
+export function appSnapshot(
+  input: AppSnapshot | undefined,
+  now: number,
+  hideApp = false,
+): AppSnapshot {
+  const app = visibleApp(input?.app, now)
+  const appTimes: AppTimes = {}
+  for (const device of ['Mac', 'iPhone'] as const) {
+    const at = app?.device === device ? app.at : recentTime(input?.appTimes?.[device], now)
+    if (at) appTimes[device] = at
+  }
+  if (!appTimes.Mac && !appTimes.iPhone) return {}
+  return app && !hideApp ? { app, appTimes } : { appTimes }
 }
 export type Entry = Game | Movie | Song
 export type Presence = {
@@ -197,8 +219,7 @@ export interface Feed {
   failed: boolean
 }
 
-export interface Activity {
-  app?: AppEvent
+export interface Activity extends AppSnapshot {
   appSyncFailed?: boolean
   feeds: Feed[]
   douban: {

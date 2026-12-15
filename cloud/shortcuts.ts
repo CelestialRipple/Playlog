@@ -1,7 +1,7 @@
 import { currentApp, type AppEnv } from '../experiments/apple-presence/worker.ts'
 import { db, digest, one, privateReply, Problem, random } from './secure.ts'
 import type { Env } from './runtime.ts'
-import type { AppEvent } from '../lib/types.ts'
+import type { AppEvent, AppSnapshot } from '../lib/types.ts'
 
 type Device = AppEvent['device']
 type Keys = Record<Device, string | null> & { shared: string | null }
@@ -34,8 +34,10 @@ export async function manageShortcut(env: Env, uid: string, body: Record<string,
   if (device !== 'iPhone' && device !== 'Mac') throw new Problem('请选择 iPhone 或 Mac。')
   const scoped: AppEnv = { CURRENT: env.CURRENT, appOwner: uid, appDevice: device }
   if (operation === 'check') {
-    const { app } = (await (await currentApp(scoped)).json()) as { app?: AppEvent }
-    return privateReply({ at: app?.device === device ? app.at : null })
+    const response = await currentApp(scoped)
+    if (!response.ok) throw new Problem('暂时无法完成，请稍后再试。', 503)
+    const { appTimes } = (await response.json()) as AppSnapshot
+    return privateReply({ at: appTimes?.[device] ?? null })
   }
   if (operation !== 'disconnect' && operation !== 'generate') throw new Problem('请选择连接操作。')
   const token = operation === 'generate' ? random() : null

@@ -1,5 +1,11 @@
 import { siteOwner } from '../../lib/site-config.ts'
-import { appLifetime, visibleApp, type AppEvent } from '../../lib/types.ts'
+import {
+  appLifetime,
+  appSnapshot,
+  visibleApp,
+  type AppEvent,
+  type AppSnapshot,
+} from '../../lib/types.ts'
 
 export interface AppEnv {
   appOwner?: string
@@ -12,49 +18,73 @@ export interface AppEnv {
   READ_KEY?: string
 }
 
-// Only the most recent observation lives in RAM. No storage bindings or alarms.
+interface AppStorage {
+  get(key: string): Promise<AppSnapshot | undefined>
+  put(key: string, value: AppSnapshot): Promise<void>
+  delete(key: string): Promise<boolean>
+  setAlarm(time: number): Promise<void>
+  deleteAlarm(): Promise<void>
+}
+
+// One object per player. A cold start reuses the same single snapshot.
+// Only the newest app name survives. Each device keeps its own timestamp.
 export class CurrentApp {
-  private latest = new Map<string, AppEvent>()
-  private timers = new Map<string, ReturnType<typeof setTimeout>>()
-  async fetch(request: Request) {
-    const { pathname: uid, searchParams } = new URL(request.url)
-    if (request.method === 'DELETE') {
-      const device = searchParams.get('device')
-      if (device && this.latest.get(uid)?.device !== device) return respond(204)
-      this.latest.delete(uid)
-      clearTimeout(this.timers.get(uid))
-      this.timers.delete(uid)
-      return respond(204)
+  private storage: AppStorage
+
+  constructor(ctx: { storage: AppStorage }) {
+    this.storage = ctx.storage
+  }
+
+  private async save(snapshot: AppSnapshot) {
+    const times = Object.values(snapshot.appTimes ?? {})
+    if (!times.length) {
+      await Promise.all([this.storage.delete('latest'), this.storage.deleteAlarm()])
+      return
     }
-    if (request.method === 'POST') {
-      const event = visibleApp(await request.json(), Date.now())
-      if (!event) return respond(400)
-      const last = this.latest.get(uid)
-      if (!last || Date.parse(event.at) >= Date.parse(last.at)) {
-        this.latest.set(uid, event)
-        clearTimeout(this.timers.get(uid))
-        this.timers.set(
-          uid,
-          setTimeout(
-            () => {
-              this.latest.delete(uid)
-              this.timers.delete(uid)
-            },
-            Math.max(0, Date.parse(event.at) + appLifetime - Date.now()),
-          ),
-        )
+    const next = Math.min(...times.map((at) => Date.parse(at))) + appLifetime
+    await Promise.all([this.storage.put('latest', snapshot), this.storage.setAlarm(next)])
+  }
+
+  async alarm() {
+    // An older alarm may fire after a new report. Recheck both timestamps.
+    const current = await this.storage.get('latest')
+    if (current) await this.save(appSnapshot(current, Date.now()))
+  }
+
+  async fetch(request: Request) {
+    const input = request.method === 'POST' ? await request.json() : undefined
+    const current = await this.storage.get('latest')
+    const now = Date.now()
+    const snapshot = appSnapshot(current, now)
+    if (request.method === 'DELETE') {
+      const device = new URL(request.url).searchParams.get('device')
+      if (device === null) await this.save({})
+      else {
+        if (device !== 'Mac' && device !== 'iPhone') return respond(400)
+        if (snapshot.appTimes) delete snapshot.appTimes[device]
+        if (snapshot.app?.device === device) delete snapshot.app
+        await this.save(snapshot)
       }
       return respond(204)
     }
-    return Response.json(
-      { app: visibleApp(this.latest.get(uid), Date.now()) },
-      { headers: { 'Cache-Control': 'private, no-store' } },
-    )
+    if (request.method === 'POST') {
+      const event = visibleApp(input, now)
+      if (!event) return respond(400)
+      const { device, at } = event
+      const previous = snapshot.appTimes?.[device]
+      if (previous && previous > at) return respond(204)
+      snapshot.appTimes = { ...snapshot.appTimes, [device]: at }
+      if (!snapshot.app || at >= snapshot.app.at) snapshot.app = event
+      await this.save(snapshot)
+      return respond(204)
+    }
+    // Always enforce the deadline on reads, even if alarm delivery is late.
+    return Response.json(snapshot, { headers: { 'Cache-Control': 'private, no-store' } })
   }
 }
 
 export function currentApp(env: AppEnv, event?: AppEvent | null) {
-  const stub = env.CURRENT.get(env.CURRENT.idFromName('current'))
+  const stub = env.CURRENT.get(env.CURRENT.idFromName('current:' + (env.appOwner || siteOwner)))
   return stub.fetch(
     'https://current.internal/' +
       (env.appOwner || siteOwner) +

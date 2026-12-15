@@ -343,6 +343,8 @@ export function DashboardView({
             feeds={feeds}
             loading={initializing}
             app={failed ? undefined : data.app}
+            appTimes={failed ? undefined : data.appTimes}
+            appSyncFailed={failed || data.appSyncFailed}
             open={setOverlay}
           />
         )}

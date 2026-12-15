@@ -7,6 +7,7 @@ import { ChevronDown, Clapperboard, Pause, Play, Radio } from 'lucide-react'
 import {
   appLifetime,
   type AppEvent,
+  type AppTimes,
   type Game,
   type Feed,
   displayTitle,
@@ -84,12 +85,16 @@ export default function Lounge({
   lightHour,
   feeds,
   app,
+  appTimes,
+  appSyncFailed,
   loading,
   open,
 }: {
   lightHour?: number
   feeds: Feed[]
   app?: AppEvent
+  appTimes?: AppTimes
+  appSyncFailed?: boolean
   loading: boolean
   open: (game: Game) => void
 }) {
@@ -97,18 +102,21 @@ export default function Lounge({
 
   const [preview, setPreview] = useState<Mode>()
   const [now, setNow] = useState(() => Date.now())
-  // Align the label and expiry to the actual report, not the page load time.
-  const reportedAt = app?.at
+  // Device rows keep counting down even while the main app name is hidden.
+  const macAt = appTimes?.Mac ?? (app?.device === 'Mac' ? app.at : undefined)
+  const phoneAt = appTimes?.iPhone ?? (app?.device === 'iPhone' ? app.at : undefined)
   useEffect(() => {
-    if (!reportedAt) return
-    const start = Date.parse(reportedAt)
-    if (!Number.isFinite(start)) return
+    const starts = [macAt, phoneAt].map((at) => Date.parse(at ?? '')).filter(Number.isFinite)
+    if (!starts.length) return
     const tick = () => {
       window.clearTimeout(timer)
       const current = Date.now()
       setNow(current)
-      const age = current - start
-      if (age >= -60000 && age < appLifetime) timer = window.setTimeout(tick, 60000 - (age % 60000))
+      const next = starts
+        .map((start) => current - start)
+        .filter((age) => age >= -60000 && age < appLifetime)
+        .map((age) => 60000 - (age % 60000))
+      if (next.length) timer = window.setTimeout(tick, Math.min(...next))
     }
     let timer = window.setTimeout(tick, 0)
     document.addEventListener('visibilitychange', tick)
@@ -116,7 +124,7 @@ export default function Lounge({
       window.clearTimeout(timer)
       document.removeEventListener('visibilitychange', tick)
     }
-  }, [reportedAt])
+  }, [macAt, phoneAt])
   const state = roomState(feeds, app, now, preview, loading)
   const [posterReady, setPosterReady] = useState(false)
   const [dark, setDark] = useState<boolean | null>(null)
@@ -291,7 +299,14 @@ export default function Lounge({
           )}
         </div>
       </div>
-      <StatusIsland feeds={feeds} app={app} now={now} loading={loading} />
+      <StatusIsland
+        feeds={feeds}
+        app={app}
+        appTimes={appTimes}
+        appSyncFailed={appSyncFailed}
+        now={now}
+        loading={loading}
+      />
     </section>
   )
 }

@@ -1,3 +1,4 @@
+import { testCurrent } from './app-storage.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
@@ -104,17 +105,11 @@ test('Cloud accounts, one-time codes, per-user cache, grants and session revocat
   )
   const { default: worker, CurrentApp } = await import(file)
   const { mailbox, rejectMail } = await import(join(dir, 'socket.mjs'))
-  const store = new CurrentApp()
   const env = {
     DB,
     SESSION_KEY: 'a'.repeat(64),
     ASSETS: { fetch: (r: Request) => new Response(new URL(r.url).pathname) },
-    CURRENT: {
-      idFromName: () => 1,
-      get: () => ({
-        fetch: (url: string, init: RequestInit) => store.fetch(new Request(url, init)),
-      }),
-    },
+    CURRENT: testCurrent(CurrentApp),
     PLATFORMS: JSON.stringify({ steam: { id: '76561111111111111', secret: 'b'.repeat(32) } }),
   }
   let upstream = 0,
@@ -718,7 +713,9 @@ test('Cloud accounts, one-time codes, per-user cache, grants and session revocat
   assert.equal((await report(phone, 'Mac')).status, 403)
   assert.equal((await report(phone, 'iPhone')).status, 204)
   assert.equal((await device('iPhone', 'check')).at, event.at)
-  assert.equal((await device('Mac', 'check')).at, null)
+  assert.equal((await device('Mac', 'check')).at, event.at)
+  assert.deepEqual((await get('/api/u/alice/activity')).appTimes, { Mac: event.at, iPhone: event.at })
+  assert.equal((await get('/api/activity')).appTimes, undefined)
   const mac = (await device('Mac', 'generate')).token
   assert.equal((await report(token, 'Mac')).status, 401)
   assert.equal((await report(mac, 'iPhone')).status, 403)
@@ -727,10 +724,12 @@ test('Cloud accounts, one-time codes, per-user cache, grants and session revocat
   assert.equal((await report(phone, 'iPhone')).status, 401)
   assert.equal((await report(newPhone, 'iPhone')).status, 204)
   await device('Mac', 'disconnect')
+  assert.equal((await device('Mac', 'check')).at, null)
   assert.equal((await device('iPhone', 'check')).at, event.at)
   assert.equal((await report(mac, 'Mac')).status, 401)
   assert.equal((await report(token, 'Mac')).status, 401)
   await device('iPhone', 'disconnect')
+  assert.equal((await get('/api/u/alice/activity')).appTimes, undefined)
   assert.equal((await report(newPhone, 'iPhone')).status, 401)
   assert.equal((await get('/api/u/alice/activity')).app, undefined)
   assert.deepEqual((await get('/api/account', user)).devices, { Mac: 'off', iPhone: 'off' })

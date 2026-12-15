@@ -18,8 +18,8 @@ export const messages: Readonly<Record<string, string>> = {
   '平台授权凭据加密保存，用于同步。部分连接依赖非官方接口或第三方服务，存在授权泄露、失效和账号受限的风险。请只连接本人的账号，停用时在本站断开，并到对应平台撤销授权。':
     'Playlog encrypts and stores credentials for syncing. Some connections use unofficial APIs or third-party services. Credentials could leak or expire, and platforms may restrict accounts. Only link your own accounts. When you stop syncing, disconnect here and revoke access on the platform.',
   导入与快捷指令: 'Imports and Shortcuts',
-  '本地导入会上传你确认的记录。启用快捷指令后，设备名、应用名和打开时间可能公开显示。仅保留最新状态，最长 6 小时。请避开敏感应用。':
-    'Local imports upload the records you confirm. Shortcuts can publicly show the device, app and time opened. Playlog keeps only the latest status for up to six hours. Avoid tracking sensitive apps.',
+  '本地导入会上传你确认的记录。启用快捷指令后，服务器会保留每台设备最近的上报时间和两台设备中最新的应用名，最长 6 小时。这些信息可能公开显示，请避开敏感应用。':
+    'Local imports upload the records you confirm. With Shortcuts enabled, the server keeps the last report time for each device and the most recent app name across both devices for up to six hours. This information may be public. Avoid tracking sensitive apps.',
   '我已阅读并同意以上须知与免责声明，了解主页默认公开。':
     'I have read and agree to the notice and disclaimer. I understand my profile is public by default.',
   继续注册: 'Continue to registration',
@@ -526,15 +526,14 @@ export const messages: Readonly<Record<string, string>> = {
     ' reporting key? This invalidates the previous key on this device only.',
   '已收到 ': 'Received ',
   ' 上报 · ': ' report · ',
-  '最新状态中没有这台设备的上报。请在设备上运行快捷指令后再检查。':
-    'No recent report from this device. Run the shortcut on it and check again.',
+  '过去 6 小时未收到这台设备的上报。请运行一次快捷指令后再检查。':
+    'No report from this device in the last 6 hours. Run the shortcut and check again.',
   '已断开 ': 'Disconnected ',
   ' 快捷指令': ' shortcut',
-  '游戏离线时，': 'When you’re offline in games, your ',
   公开: 'public',
   私密: 'private',
-  '主页会显示最近打开的应用。两台设备只保留最新一条，最多 6 小时。':
-    ' profile shows the last app opened. Only the latest report across both devices is kept for up to 6 hours.',
+  '主页会显示 Mac 和 iPhone 各自的最近上报时间。两台设备只保留最新的一个应用名，游戏平台在线时隐藏。每次上报的有效期为 6 小时。':
+    ' profile shows when your Mac and iPhone last reported. Only the latest app name across both devices is kept. It stays hidden while a gaming platform is online. Each report expires after 6 hours.',
   '当前沿用两台设备共用的个人密钥。改用专用密钥后，只需更新':
     'Both devices share a personal key. If you switch to a dedicated key, update the shortcut on ',
   '上的快捷指令。': ' only.',
@@ -1063,7 +1062,7 @@ export const messages: Readonly<Record<string, string>> = {
   全部离线: 'All offline',
   状态待确认: 'Checking status',
   全部设备状态: 'All devices',
-  暂无动态: 'No activity',
+  暂无上报: 'No report',
   '没有收到体感数据，请检查设备权限': 'No motion data received. Check permissions.',
   当前浏览器或连接不支持体感视角: 'Motion controls are unavailable in this browser or connection.',
   '未允许体感访问，可在网站设置中开启': 'Allow motion access in site settings.',

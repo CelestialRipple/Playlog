@@ -1,5 +1,5 @@
 // Change this version when the terms a registrant accepts change.
-export const registrationNoticeVersion = '2026-12-14'
+export const registrationNoticeVersion = '2026-12-15'
 
 export const invitationFileLimit = 4 * 1024 * 1024
 export const invitationBlockLimit = 96 * 1024
