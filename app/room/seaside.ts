@@ -1,9 +1,12 @@
 import * as T from 'three'
 import type { daylight } from './daylight'
 import { mesh } from './model'
+import { rollOcean } from './curve'
 import { seaLens } from './arrangement'
 
-const skyShader = `
+const skyShader =
+  rollOcean +
+  `
 varying vec3 ray;
 uniform vec2 sun;
 uniform vec3 zenith, rim;
@@ -24,7 +27,7 @@ float stars(vec2 p, float size) {
 void main() {
   // Project a direction on the skydome. Eye translation can't drag the sun or the stars.
   vec2 p = ray.xy * lens / -ray.z;
-  float rise = max(p.y,0.);
+  float rise = max(p.y + seaDrop(vec3(p.x,0.,0.)) + .11,0.);
   vec3 color = mix(rim,zenith,1.-exp(-rise*1.29));
   float distanceToSun = length(p-sun);
   float radius = .396;
@@ -32,7 +35,7 @@ void main() {
   float corona = exp(-outside*8.4);
   float halo = exp(-outside*1.94);
   vec3 amber = mix(vec3(1.,.38,.064),vec3(1.,.81,.29),blue);
-  color = mix(color,amber,day*(.45*halo+.46*corona));
+  color = mix(color,amber,day*(.225*halo+.36*corona));
   color += day*vec3(.24,.17,.075)*corona;
   float edge = max(.006,fwidth(distanceToSun));
   float disc = 1.-smoothstep(radius-edge,radius+edge,distanceToSun);
@@ -78,18 +81,18 @@ void main(){
   float crests = noise(flow*1.27-vec2(.53,.72)*clock+waves);
   // Fade the small wavelets out before they get narrower than a pixel.
   float ripple = mix(waves,crests,.5*smoothstep(.17,.68,proximity));
-  float foam = smoothstep(.698,.855,ripple);
+  float foam = smoothstep(.8,.96,ripple);
   vec3 sea=mix(deep,shallows,smoothstep(.06,.83,proximity+.12*ripple));
-  sea *= .85 + .28*waves;
+  sea *= .91 + .19*waves;
   sea += (vec3(.09,.19,.13)*day+vec3(.01,.016,.04))*foam;
   // The reflected column stays under the sun as the eye moves. Fragment
   // positions and the ripples themselves remain attached to the water.
   float dx = abs(-toEye.x * proximity-sun.x + (waves-.5)*.6);
   float light = exp(-dx*dx/(.046+proximity*.296));
-  float flakes = smoothstep(.541,.735,ripple);
-  sea += glint*(light*(.13+flakes*.946)+.288*foam*foam);
+  float flakes = smoothstep(.64,.85,ripple);
+  sea += glint*(light*(.095+flakes*.49)+.11*foam*foam);
   vec2 lookup = vec2(.5,0.) + vec2(-toEye.x, toEye.y)*proximity/extent;
-  lookup += vec2((ripple-.5)*.205,(waves-.51)*.21 + .032*sweep)/extent;
+  lookup += vec2((ripple-.5)*.15,(waves-.51)*.163 + .032*sweep)/extent;
   vec4 reflected = texture2D(reflection,lookup);
   float weight = (.56-.27*foam)*smoothstep(.0,.052,lookup.y)*(1.-smoothstep(.81,1.,lookup.y));
   sea = sea*(1.-weight*reflected.a)+weight*reflected.rgb;
@@ -148,12 +151,14 @@ export function seaside(scene: T.Scene, reflection: T.Texture, extent: T.Vector2
     sea,
     new T.ShaderMaterial({
       uniforms: u,
-      vertexShader: `uniform float clock;
+      vertexShader:
+        rollOcean +
+        `uniform float clock;
       varying vec3 world;
       void main(){
         world=position;
         world.y+=.017*sin(position.z*2.6+clock*1.4+sin(position.x*1.9))+.01*sin(position.x*3.2+position.z-clock);
-        gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+        gl_Position=projectionMatrix*viewMatrix*vec4(world - vec3(0., seaDrop(world), 0.),1.);
       }`,
       fragmentShader: waterShader,
     }),
@@ -176,10 +181,10 @@ export function seaside(scene: T.Scene, reflection: T.Texture, extent: T.Vector2
     u.blue.value = blue
     const palette = (night: string, dusk: string, noon: string) =>
       new T.Color(night).lerp(new T.Color(dusk).lerp(new T.Color(noon), blue), day)
-    u.rim.value.copy(palette('#515996', '#ffd294', '#fff7cf'))
-    u.zenith.value.copy(palette('#111846', '#de6f92', '#26b6fc'))
-    u.shallows.value.copy(palette('#10234b', '#d57981', '#40e5c5'))
-    u.deep.value.copy(palette('#293a6b', '#965d98', '#33b8cc'))
+    u.rim.value.copy(palette('#515996', '#ffd294', '#fff1d9'))
+    u.zenith.value.copy(palette('#111846', '#de6f92', '#38b8ed'))
+    u.shallows.value.copy(palette('#10234b', '#d57981', '#65d9c6'))
+    u.deep.value.copy(palette('#293a6b', '#965d98', '#57b5ce'))
     u.glint.value.copy(palette('#171d39', '#ffb542', '#fffdbc'))
   }
 }

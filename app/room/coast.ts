@@ -3,6 +3,7 @@ import type { daylight } from './daylight'
 import { coastalView, coastDepth, seaLens, setSeaView, windowDepth } from './arrangement'
 import { batch, disposeScene, pivot } from './model'
 import { cape, cloud, gull, island, palm, sailboat } from './island'
+import { rollOcean, plankHeight } from './curve'
 import { seaside } from './seaside'
 
 export function coast() {
@@ -34,12 +35,10 @@ export function coast() {
     }
   }
 
-  const near = place(coastDepth.palm, -5.05, -3.415, 0.26, 0.88)
+  const near = place(coastDepth.palm, -4.77, -3.07, 0.25, 0.86)
   const leaves = palm(near.root)
-  const bay = place(coastDepth.island, 4.13, 2.75, 0, 0.768)
-  island(bay.root, true)
-  const wood = place(22, -4.73, -4.83, 0, 0.773)
-  island(wood.root, false)
+  const wood = place(coastDepth.island, -4.73, -4.83, 0, 0.773)
+  island(wood.root)
   const boat = place(coastDepth.boat, -1.129, -2.01, 0, 0.692)
   const hull = sailboat(boat.root)
   for (const [d, x, s] of [
@@ -65,7 +64,13 @@ export function coast() {
     return layer
   })
   const birds = [0, 1].map((i) => {
-    const bird = place(29, -2.35 + i * 0.432, -1.74 + i * 0.462, 1.465 - i * 0.117, 0.205 - i * 0.058)
+    const bird = place(
+      29,
+      -2.35 + i * 0.432,
+      -1.74 + i * 0.462,
+      1.465 - i * 0.117,
+      0.205 - i * 0.058,
+    )
     const wings = gull(bird.root)
     return (p: number, time: number, day: number) => {
       bird.root.visible = day > 0.24
@@ -76,7 +81,28 @@ export function coast() {
     }
   })
   batch(scene)
-  for (const object of [fill, sun, boat.root, bay.root, wood.root]) {
+  // Apply the same projection to the boat, moving palm, island and water.
+  // The mirror sees their original geometry from underneath the waterline.
+  const bent = new Set<T.MeshLambertMaterial>()
+  scene.traverse((object) => {
+    if (!(object instanceof T.Mesh)) return
+    const mat = object.material
+    if (!(mat instanceof T.MeshLambertMaterial) || bent.has(mat)) return
+    bent.add(mat)
+    mat.onBeforeCompile = (shader) => {
+      shader.vertexShader =
+        rollOcean +
+        shader.vertexShader.replace(
+          '#include <project_vertex>',
+          `#include <project_vertex>
+        if (cameraPosition.y > 0.) {
+          vec3 here = (modelMatrix * vec4(transformed, 1.)).xyz;
+          gl_Position.y -= projectionMatrix[1][1] * seaDrop(here);
+        }`,
+        )
+    }
+  })
+  for (const object of [fill, sun, boat.root, wood.root]) {
     object.traverse((node) => node.layers.enable(1))
   }
   const size = new T.Vector2()
@@ -92,8 +118,8 @@ export function coast() {
     time: number,
     hdr: boolean,
   ) {
-    const width = room.right - room.left,
-      height = room.top - room.bottom
+    const width = (room.right - room.left) / room.zoom,
+      height = (room.top - room.bottom) / room.zoom
     const view = coastalView(p, yaw, pitch)
     setSeaView(eye, width, height, view)
     sea(light, p, time, hdr)
@@ -107,13 +133,13 @@ export function coast() {
       fill.color.copy(palette('#829afc', '#fba7aa', '#fffcec'))
       fill.groundColor.copy(palette('#544888', '#bd7898', '#b8dada'))
       fill.intensity = 0.229 + day * (1.36 + 0.66 * blue)
-      // Keep a little daylight haze on the islands to soften their silhouettes.
+      // Keep a little daylight haze on the distant coast to soften its silhouette.
       haze.near = 4 + 6 * day
-      haze.far = 78 - 3 * day
+      haze.far = 78 - 14 * day
       haze.color.copy(palette('#273461', '#ffc8a7', '#cbf5ff'))
       previous = light
     }
-    for (const layer of [near, bay, wood]) layer.position(p)
+    for (const layer of [near, wood]) layer.position(p)
     leaves.rotation.z = 0.022 * Math.sin(time * 1.51)
     leaves.rotation.y = 0.04 * Math.sin(time * 0.91)
     boat.position(p, 0.289 * Math.sin(time * 0.121))
@@ -130,9 +156,10 @@ export function coast() {
     // Only shade the part of the canvas visible above the floor.
     renderer.getSize(size)
     // Clip just below the lower edge of the glass, including oblique views.
-    const x = width / (2 * room.zoom)
+    const x = width / 2
+    const edge = (x + Math.abs(view.x)) / Math.cos(yaw)
     const lower = sill
-      .set((Math.sign(yaw) * (x + Math.abs(view.x))) / Math.cos(yaw), 0, -windowDepth)
+      .set((yaw < 0 ? -1 : 1) * edge, plankHeight(edge, -windowDepth), -windowDepth)
       .project(room).y
     const bottom = Math.max(0, Math.floor(size.y * (0.5 + 0.5 * lower)) - 3)
     renderer.setScissor(0, bottom, size.x, size.y - bottom)

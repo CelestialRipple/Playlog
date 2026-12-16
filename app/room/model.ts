@@ -29,14 +29,16 @@ export function pivot(...args: Parameters<typeof group>) {
   return node
 }
 
-export function batch(root: Parent) {
+export function batch(
+  root: Parent,
+  material: T.Material = new T.MeshLambertMaterial({ vertexColors: true }),
+) {
   root.updateMatrixWorld(true)
   const batches = new Map<Parent, T.BufferGeometry[]>()
   const solids: T.Mesh[] = []
   root.traverse((node) => {
     if (node instanceof T.Mesh && node.userData.paint) solids.push(node)
   })
-  const clay = new T.MeshLambertMaterial({ vertexColors: true })
   for (const mesh of solids) {
     let parent = mesh.parent!
     while (parent !== root && !parent.userData.pivot) parent = parent.parent!
@@ -56,7 +58,7 @@ export function batch(root: Parent) {
     if (!Array.isArray(mesh.material)) mesh.material.dispose()
   }
   for (const [parent, parts] of batches) {
-    const merged = new T.Mesh(mergeGeometries(parts), clay)
+    const merged = new T.Mesh(mergeGeometries(parts), material)
     parts.forEach((p) => p.dispose())
     merged.castShadow = merged.receiveShadow = true
     parent.add(merged)

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { painted, tau } from './model'
+import { honey, painted, tau } from './model'
 
 export function random(seed: number) {
   return () => {
@@ -20,28 +20,57 @@ function grain(c: Ink, w: number, h: number, n: number) {
     c.fillRect(rnd() * w, rnd() * h, 1.5, 1.5)
   }
 }
+
+// Fine grain along the cabinet top. Use a square cut for the little round table.
+export function maple(round = false) {
+  const width = round ? 256 : 896,
+    height = round ? 256 : 192
+  const map = painted(width, height, (c) => {
+    const rnd = random(906)
+    c.fillStyle = '#fffdfa'
+    c.fillRect(0, 0, width, height)
+    c.lineCap = 'round'
+    for (let y = 2; y < height; y += 3 + 4 * rnd()) {
+      const bend = 5 * Math.sin(y * 0.081)
+      for (let x = -70; x < width; x += 102 + rnd() * 125) {
+        const end = x + 56 + rnd() * 157
+        c.lineWidth = 0.9 + rnd() * 1.7
+        c.strokeStyle = rnd() > 0.35 ? '#98512223' : '#b7713320'
+        c.beginPath()
+        c.moveTo(x, y)
+        c.bezierCurveTo(x + 28, y + bend, end - 42, y - bend, end, y)
+        c.stroke()
+      }
+    }
+    grain(c, width, height, width * 5)
+  })
+  return new T.MeshLambertMaterial({ color: honey, map })
+}
+
 export function parquet() {
   return tile(
     painted(1024, 1024, (c) => {
       const rnd = random(734)
-      c.fillStyle = '#d18a50'
+      c.fillStyle = '#b8784c'
       c.fillRect(0, 0, 1024, 1024)
       for (let row = 0; row < 10; row++) {
         const start = Math.floor(rnd() * 510)
         for (let col = -1; col < 3; col++) {
           const x = start + col * 512,
             y = row * 102.4
-          c.fillStyle = ['#eda96a', '#e5a05d', '#e8a368', '#edb475', '#f1b87f'][Math.floor(rnd() * 5)]
+          c.fillStyle = ['#e7b179', '#dc9962', '#e8ab71', '#e3a776', '#efb981'][
+            Math.floor(rnd() * 5)
+          ]
           c.beginPath()
           c.roundRect(x + 1, y + 1, 510, 100.8, 4)
           c.fill()
           c.fillStyle = '#ffdc9c'
           c.fillRect(x + 4, y + 1, 504, 2)
-          for (let j = 0; j < 19; j++) {
+          for (let j = 0; j < 32; j++) {
             const gx = x + 10 + rnd() * 350,
               gy = y + 9 + rnd() * 84
             c.lineWidth = rnd() * 2 + 1
-            c.strokeStyle = rnd() > 0.42 ? '#a05b241e' : '#ffecb431'
+            c.strokeStyle = rnd() > 0.42 ? '#98482318' : '#fff0c53e'
             c.beginPath()
             c.moveTo(gx, gy)
             c.bezierCurveTo(gx + 41, gy - 7, gx + 98, gy + 3, gx + 140, gy)
@@ -62,7 +91,7 @@ export function parquet() {
           }
         }
       }
-      grain(c, 1024, 1024, 95000)
+      grain(c, 1024, 1024, 62000)
     }),
     4,
     3,

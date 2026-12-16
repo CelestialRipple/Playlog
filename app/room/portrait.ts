@@ -1,5 +1,18 @@
 import * as T from 'three'
-import { mesh, orb, painted, pipe, pivot, pi, tau, sides, type Parent, type Point } from './model'
+import {
+  batch,
+  group,
+  mesh,
+  orb,
+  painted,
+  pipe,
+  pivot,
+  pi,
+  tau,
+  sides,
+  type Parent,
+  type Point,
+} from './model'
 import { profile, surface } from './surface'
 
 export const skin = '#ffd2ac'
@@ -217,7 +230,10 @@ export function face(parent: Parent) {
       },
     },
   )
-  bob(head)
+  // Share one soft highlight across all the locks as the head turns towards the window.
+  const hair = group(head)
+  bob(hair)
+  batch(hair, new T.MeshPhongMaterial({ vertexColors: true, specular: '#604a31', shininess: 11 }))
   const ears = sides.map((side) => ear(head, side))
   const eyes = pivot(head, 0, -0.095, 0)
   const paint = new T.MeshLambertMaterial({ map: eyePaint(), alphaTest: 0.35 })

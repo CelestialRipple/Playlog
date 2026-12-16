@@ -11,6 +11,7 @@ import {
 } from '../app/room/arrangement.ts'
 import { entrance, pickup } from '../app/room/entrance.ts'
 import { daylight, roomPoster } from '../app/room/daylight.ts'
+import { plankHeight } from '../app/room/curve.ts'
 import { greeting, greetingSeconds } from '../app/room/greeting.ts'
 import { tiltReader } from '../app/room/tilt.ts'
 import { roomState, appAge, islandState } from '../app/room/state.ts'
@@ -154,7 +155,8 @@ test('手机默认视角降低，左右转动仍可看到电视两侧，桌面�
     assert(Math.abs(yaw) >= Math.abs(x) * 0.33)
     assert(pitch > 0.35)
     for (const edge of [-1.9, 1.9]) {
-      const pos = tv.x * Math.cos(yaw) - tv.z * Math.sin(yaw) + edge * tv.scale * Math.cos(tv.yaw - yaw)
+      const pos =
+        tv.x * Math.cos(yaw) - tv.z * Math.sin(yaw) + edge * tv.scale * Math.cos(tv.yaw - yaw)
       assert(Math.abs(pos) * zoom < 6.455 / 2)
     }
   }
@@ -248,7 +250,53 @@ test('按北京时间变化日照，静态首帧和设备预览都选用对应�
   assert.equal(roomPoster('iPhone', true, true), '/lounge-phone-tall-night.webp')
   assert.equal(roomPoster('Mac', false, true), '/lounge-mac-night.webp')
 })
+test('室内中心保留平面，窗边向两端平缓下弯', () => {
+  for (const x of [-4.4, -2, 0, 2, 4.4]) {
+    for (const z of [-2.95, 0, 3.8]) assert(plankHeight(x, z) === 0)
+    assert(plankHeight(x, -4.32) === plankHeight(-x, -4.32))
+  }
+  assert(plankHeight(4, -4.32) < plankHeight(2, -4.32))
+  assert(plankHeight(5, 0) < plankHeight(4, 0))
+  assert(plankHeight(0, 5) < plankHeight(0, 4))
+})
+
+test('点击后挥手两次，随后手臂收回', () => {
+  const peaks = [0.56, 0.8, 1.03, 1.26, 1.52].map((t) => Math.sign(greeting(t).swing))
+  assert.deepEqual(peaks, [-1, 1, -1, 1, -1])
+  assert.equal(greeting(1.9).wave, 0)
+})
+
+test('打招呼时双脚轻摆，结束后不改变原来的坐姿', () => {
+  for (const t of [0, 0.4, 1.82, greetingSeconds]) assert.equal(Math.abs(greeting(t).footSwing), 0)
+  assert(greeting(0.8).footSwing * greeting(1.1).footSwing < 0)
+  for (let frame = 0; frame < greetingSeconds * 60; frame++) {
+    const { footSwing, step } = greeting(frame / 60)
+    assert(Math.abs(footSwing) <= 0.068 * step)
+  }
+})
+
+test('转头时肩膀和髋部依次跟随，挥手结束才收腿，最后回正', () => {
+  const glance = greeting(0.22)
+  assert(glance.turn > glance.shoulders && glance.shoulders > glance.hips)
+  assert(glance.wave === 0 && glance.step === 0)
+  assert.equal(greeting(0.99).step, 1)
+  assert(greeting(1.52).step > 0)
+  const back = greeting(1.96)
+  assert(back.turn < back.shoulders && back.shoulders < back.hips)
+  for (const t of [0, greetingSeconds, greetingSeconds + 1]) {
+    const { shoulders, hips, step } = greeting(t)
+    assert(shoulders === 0 && hips === 0 && step === 0)
+  }
+})
+
 test('打招呼先看镜头再笑，动作结束后完全回到原姿势', () => {
+  for (const t of [0, greetingSeconds]) {
+    const { wave, dip, swing } = greeting(t)
+    assert(wave === 0 && dip === 0 && swing === 0)
+  }
+  assert(greeting(0.32).dip > 0.98)
+  assert.equal(greeting(0.82).wave, 1)
+  assert(greeting(0.82).swing * greeting(1.03).swing < 0)
   assert.equal(greeting(0).turn, 0)
   assert.equal(greeting(0.46).joy, 0)
   assert(greeting(0.46).turn > 0.99)
@@ -277,7 +325,9 @@ test('转动时窗外近景比远岛移动得多，天际线稳定，倒影对�
       const boat = point(coastDepth.boat)
       const reflection = new Vector3(0, 0, -coastDepth.boat).project(mirror)
       assert(Math.abs(boat.x - reflection.x) < 1e-6)
-      assert(Math.abs(view.horizon - (boat.y * height) / 2 - ((1 + reflection.y) * 2.32) / 2) < 1e-6)
+      assert(
+        Math.abs(view.horizon - (boat.y * height) / 2 - ((1 + reflection.y) * 2.32) / 2) < 1e-6,
+      )
       return {
         palm: point(coastDepth.palm),
         boat,

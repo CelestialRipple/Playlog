@@ -7,7 +7,9 @@ import { arrangement, cameraView, equipment } from './arrangement'
 import { coast } from './coast'
 import { daylight } from './daylight'
 import { solarLight } from './solar'
-import { windowLight } from './window'
+import { sunDust, windowLight } from './window'
+import { readingNook } from './nook'
+import { bayWindow } from './drapes'
 import { interior } from './interior'
 import { sofa, television, display } from './furniture'
 import { player } from './player'
@@ -59,7 +61,10 @@ export function mountRoom(
   let minute = -1
   let lightHour: number | undefined
   let light = daylight(Date.now())
-  interior(scene)
+  const windows = bayWindow(scene)
+  const rug = interior(scene)
+  const nook = readingNook(scene)
+  const dust = sunDust(scene)
   const couch = sofa(scene)
   const actor = player(couch)
   const set = television(scene)
@@ -118,6 +123,9 @@ export function mountRoom(
     camera.top = width / aspect / 2
     camera.bottom = -camera.top
     camera.updateProjectionMatrix()
+    windows.layout(width, p)
+    nook.layout(width, p)
+    rug(p)
     const { tv, sofa } = layout
     couch.position.set(sofa.x, 0, sofa.z)
     couch.rotation.y = sofa.yaw
@@ -179,13 +187,20 @@ export function mountRoom(
       light = daylight(now, lightHour)
       lightRoom(light)
     }
+    windows.flutter(elapsed)
+    nook.tick(elapsed)
+    dust(elapsed, light.day)
     const night = 1 - light.day
     illuminate.update(elapsed, mode, motion.lift, night, hello.turn)
     if (!tuned && mode && progress >= 0.62) {
       tuned = true
       onTuned()
     }
-    if (reacting || paused || (progress > 0 && progress < 1) || elapsed - shadowTime > 0.098) {
+    // The sun is the sole shadow caster. Reuse its last map after dark.
+    if (
+      light.day > 0 &&
+      (reacting || paused || (progress > 0 && progress < 1) || elapsed - shadowTime > 0.098)
+    ) {
       renderer.shadowMap.needsUpdate = true
       shadowTime = elapsed
     }

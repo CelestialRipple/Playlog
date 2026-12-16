@@ -52,7 +52,7 @@ export function cameraView(portrait: number, touch: boolean, x: number, y: numbe
 // Outside, use a level, shifted perspective lens. Move the eye relative to
 // the opening, never rotate a backdrop with the furniture.
 export const seaLens = 5.4
-export const coastDepth = { palm: 1.65, boat: 8.7, island: 13.5 } as const
+export const coastDepth = { palm: 1.65, boat: 8.7, island: 22 } as const
 export const windowDepth = 4.32
 export function coastalView(portrait: number, yaw: number, pitch: number) {
   const level = 0.373 + 0.075 * portrait

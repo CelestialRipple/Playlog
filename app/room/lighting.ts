@@ -48,7 +48,9 @@ export function screenLight(tv: Parent, seat: Parent) {
     depthWrite: false,
   })
   mesh(tv, new T.PlaneGeometry(width, height), bloom, 0, display.y, display.z + 0.005)
-  const spill = soft(tv, 0, 0.018, 2.12, 5.42, 4.15, 0)
+  // Leave a small clearance above the rug even as the console scales down.
+  const spillHeight = 0.029
+  const spill = soft(tv, 0, spillHeight, 2.12, 5.42, 4.15, 0)
   spill.material.blending = T.AdditiveBlending
   const color = new T.Color(),
     palette = new T.Color()
@@ -56,7 +58,7 @@ export function screenLight(tv: Parent, seat: Parent) {
   function aim() {
     floorPoint.set(0, 0, 0.33)
     tv.worldToLocal(seat.localToWorld(floorPoint))
-    spill.position.set(floorPoint.x * 0.48, 0.018, floorPoint.z * 0.48)
+    spill.position.set(floorPoint.x * 0.48, spillHeight, floorPoint.z * 0.48)
     spill.rotation.set(-Math.PI / 2, Math.atan2(floorPoint.x, floorPoint.z), 0, 'YXZ')
   }
   function update(t: number, mode: Mode | null, blend: number, night: number, turn: number) {
@@ -65,19 +67,20 @@ export function screenLight(tv: Parent, seat: Parent) {
       (0.96 + 0.044 * Math.sin(t * 1.31) + 0.024 * Math.sin(t * 3.52))
     color.set('#92f5e5')
     if (mode) color.lerp(palette.set(tint[mode]), blend)
+    color.lerp(palette.set('#dadfff'), 0.16)
     for (const [i, spot] of sources.entries()) {
       spot.color.copy(color)
-      spot.intensity = (14.8 + 16 * night + 0.8 * Math.cos(2.24 * t + i * 2)) * brightness
+      spot.intensity = (10 + 13.8 * night + 0.8 * Math.cos(2.24 * t + i * 2)) * brightness
     }
     reflected.color.copy(color)
     reflected.position.set(-1.48 - 0.53 * turn, 2.6 + 0.85 * turn, 1.69 - 1.21 * turn)
-    reflected.intensity = night * brightness * (1.95 + 4.81 * turn)
+    reflected.intensity = night * brightness * (1.72 + 4.3 * turn)
     bounce.color.copy(color)
-    bounce.intensity = night * brightness * 4.4
+    bounce.intensity = night * brightness * 3.25
     bloom.color.copy(color)
-    bloom.opacity = (0.5 + night * 0.43) * brightness
+    bloom.opacity = (0.32 + night * 0.34) * brightness
     spill.material.color.copy(color)
-    spill.material.opacity = (0.095 + night * 0.17) * brightness
+    spill.material.opacity = (0.035 + night * 0.067) * brightness
   }
   return { update, aim }
 }

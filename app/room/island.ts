@@ -1,32 +1,44 @@
 import * as T from 'three'
-import { box, cyl, group, ivory, mesh, pi, pivot, tau, type Parent, type Point } from './model'
+import { cyl, group, ivory, mesh, pi, pivot, tau, type Parent, type Point } from './model'
 import { surface } from './surface'
 
-function pebble(parent: Parent, c: string, x: number, y: number, z: number, w: number, h = w, d = w) {
+function pebble(
+  parent: Parent,
+  c: string,
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  h = w,
+  d = w,
+) {
   const node = mesh(parent, new T.SphereGeometry(1, 14, 9), c, x, y, z)
   node.scale.set(w, h, d)
   return node
 }
 
-// A folded leaf blade with alternating cuts along both edges.
+// Shallow, staggered notches keep the palm's silhouette soft against the sky.
 function frond(parent: Parent, angle: number, reach: number, lift: number, light: boolean) {
   const leaf = group(parent, 0, 0, 0, angle)
   const base = new T.Color(light ? '#2e8d43' : '#0d6844')
   const tip = new T.Color(light ? '#d0ef53' : '#81da42')
   const at = (u: number, t: number): Point => {
     const side = 2 * u - 1
-    const cut = (side > 0 ? [7, 15, 22, 26] : [10, 18, 24]).includes(Math.round(t * 30))
-    const width = 0.254 * Math.sin(pi * t) ** 0.66 * (cut ? 0.61 : 1)
-    const gap = width * side
-    return [reach * t + Math.abs(gap) * 0.38, lift * t + 2.46 * t * (1 - t) - 0.59 * Math.abs(gap), gap]
+    const notches = side > 0 ? [0.26, 0.53, 0.77] : [0.37, 0.64, 0.86]
+    let indent = 0
+    for (const center of notches) indent += Math.exp(-(((t - center) / 0.038) ** 2))
+    const width = 0.26 * Math.sin(pi * t) ** 0.54
+    const gap = width * side * (1 - 0.23 * indent * side * side)
+    const fold = Math.sqrt(gap * gap + 0.0016) - 0.04
+    return [reach * t + fold * 0.38, lift * t + 2.46 * t * (1 - t) - 0.57 * fold, gap]
   }
   for (const flip of [false, true]) {
-    surface(leaf, '#fff', 6, 30, at, {
+    surface(leaf, '#fff', 8, 36, at, {
       flip,
       tint: (u, t) =>
         base
           .clone()
-          .lerp(tip, Math.min(1, 0.82 * t ** 1.27 + (u === 0.5 ? 0.29 : 0)))
+          .lerp(tip, Math.min(1, 0.82 * t ** 1.27 + 0.17 * Math.exp(-48 * (u - 0.5) ** 2)))
           .multiplyScalar((flip ? 0.94 : 1.04) * (1 - 0.18 * Math.abs(2 * u - 1))),
     })
   }
@@ -46,7 +58,13 @@ export function palm(parent: Parent) {
   }
   const crown = pivot(parent, at(1), 2.32, 0)
   for (let i = 0; i < 6; i++)
-    frond(crown, -0.074 + (i * tau) / 6, 1.32 - (i % 2) * 0.213, -0.71 + 0.183 * Math.cos(3 * i), false)
+    frond(
+      crown,
+      -0.074 + (i * tau) / 6,
+      1.32 - (i % 2) * 0.213,
+      -0.71 + 0.183 * Math.cos(3 * i),
+      false,
+    )
   for (let i = 0; i < 5; i++)
     frond(crown, 0.22 + (i * tau) / 5, 1.18 - 0.12 * (i % 2), 0.088 + 0.228 * Math.sin(i * 4), true)
   for (let i = 0; i < 3; i++) {
@@ -118,41 +136,7 @@ function pine(root: Parent, x: number, z: number, size: number) {
   }
 }
 
-function beacon(root: Parent) {
-  const tower = group(root, 0, 0, 0, -0.47)
-  cyl(tower, '#254257', 0, 0.059, 0, 0.27, 0.118, 0.285)
-  for (let i = 0; i < 4; i++)
-    cyl(
-      tower,
-      i % 2 ? '#fff5dc' : '#ec432c',
-      0,
-      0.222 + i * 0.223,
-      0,
-      0.219 - 0.023 * i,
-      0.225,
-      0.242 - 0.023 * i,
-    )
-  box(tower, '#1c697b', 0, 0.236, 0.235, 0.112, 0.22, 0.039, 0.022)
-  for (let i = 0; i < 2; i++)
-    pebble(tower, '#1b3952', 0, 0.472 + i * 0.384, 0.201 - i * 0.044, 0.042, 0.06, 0.022)
-  cyl(tower, '#26475b', 0, 1.021, 0, 0.243, 0.066, 0.223)
-  for (let i = 0; i < 8; i++) {
-    const a = (i * tau) / 8
-    cyl(tower, '#26475b', 0.221 * Math.sin(a), 1.103, 0.221 * Math.cos(a), 0.01, 0.116, 0.01, 5)
-  }
-  const rail = mesh(tower, new T.TorusGeometry(0.222, 0.012, 5, 24), '#26475b', 0, 1.153, 0)
-  rail.rotation.x = pi / 2
-  cyl(tower, '#ffe086', 0, 1.176, 0, 0.13, 0.25)
-  for (let i = 0; i < 5; i++) {
-    const a = (i * tau) / 5
-    cyl(tower, '#26475b', 0.13 * Math.sin(a), 1.17, 0.13 * Math.cos(a), 0.014, 0.24, 0.014, 5)
-  }
-  cyl(tower, '#b32c26', 0, 1.304, 0, 0.196, 0.05, 0.199)
-  cyl(tower, '#fc522d', 0, 1.39, 0, 0.044, 0.139, 0.196)
-  pebble(tower, '#ffd76f', 0, 1.483, 0, 0.045)
-}
-
-export function island(root: Parent, lighthouse: boolean) {
+export function island(root: Parent) {
   // Concentric shallow water, a rolled sand lip, earth and spring turf.
   pebble(root, '#b3f9eb', 0, 0.006, 0, 1.86, 0.018, 0.94)
   pebble(root, '#62e6da', 0, 0.015, 0, 1.8, 0.019, 0.88)
@@ -162,8 +146,7 @@ export function island(root: Parent, lighthouse: boolean) {
   cyl(shelf, '#cc8241', 0, 0.106, 0, 0.95, 0.212, 1.015, 32).scale.z = 0.561
   pebble(shelf, '#96d540', 0, 0.212, 0, 0.993, 0.101, 0.59)
   const grove = group(shelf, 0, 0.295, 0)
-  if (lighthouse) beacon(grove)
-  else fruitTree(grove, 0, 0, 0.89)
+  fruitTree(grove, 0, 0, 0.89)
   pine(grove, 0.413, -0.107, 0.99)
   pine(grove, -0.52, -0.089, 0.68)
   fruitTree(grove, 0.708, 0.123, 0.63)
@@ -217,42 +200,51 @@ export function sailboat(root: Parent) {
 }
 
 export function cloud(parent: Parent) {
-  // Billows share a low, soft base and rise independently on top.
-  const shade = new T.Color('#e7f5ff'),
-    cream = new T.Color('#fffcf0')
-  for (const [x, z, w, h] of [
-    [-0.66, 0, 0.251, 0.132],
-    [-0.423, 0.025, 0.31, 0.254],
-    [-0.087, 0, 0.35, 0.421],
-    [0.231, 0.036, 0.28, 0.267],
-    [0.494, 0, 0.311, 0.113],
-    [-0.096, 0.162, 0.293, 0.185],
-  ]) {
-    surface(
-      parent,
-      '#fff',
-      18,
-      10,
-      (u, v) => {
-        const a = u * tau,
-          b = (v - 0.5) * pi
-        return [
-          x + w * Math.sin(a) * Math.cos(b),
-          (v < 0.5 ? 0.079 : h) * Math.sin(b),
-          z + w * 0.78 * Math.cos(a) * Math.cos(b),
-        ]
+  // Loft a single bank of clouds. The overlapping crowns share one curved underside.
+  const shade = new T.Color('#deefff'),
+    cream = new T.Color('#fffdf4')
+  const crowns = [
+    [-0.63, 0.29, 0.19],
+    [-0.4, 0.25, 0.31],
+    [-0.074, 0.302, 0.424],
+    [0.226, 0.23, 0.281],
+    [0.502, 0.312, 0.156],
+  ]
+  surface(
+    parent,
+    '#fff',
+    16,
+    68,
+    (u, v) => {
+      const a = tau * u,
+        b = (v - 0.5) * pi
+      const x = 0.86 * Math.sin(b) - 0.05
+      const rim = Math.cos(b)
+      let height = 0.073
+      for (const [center, width, rise] of crowns) {
+        const dome = rise * Math.sqrt(Math.max(0, 1 - ((x - center) / width) ** 2))
+        const overlap = Math.max(0, 1 - Math.abs(height - dome) / 0.052)
+        height = Math.max(height, dome) + 0.013 * overlap ** 2
+      }
+      return [
+        x,
+        rim * ((height + 0.09) * (0.5 + 0.5 * Math.cos(a)) - 0.09),
+        rim * Math.sin(a) * 0.224,
+      ]
+    },
+    {
+      wrap: true,
+      tint: (u) => {
+        const top = 0.5 + 0.5 * Math.cos(tau * u)
+        return shade
+          .clone()
+          .lerp(cream, top)
+          .multiplyScalar(1.66 - 0.64 * top)
       },
-      {
-        wrap: true,
-        tint: (_, v) =>
-          shade
-            .clone()
-            .lerp(cream, v)
-            .multiplyScalar(1.73 - 0.61 * v),
-      },
-    )
-  }
+    },
+  )
 }
+
 export function cape(parent: Parent) {
   for (let i = 0; i < 7; i++) {
     const x = (i - 3) * 0.491

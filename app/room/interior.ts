@@ -1,5 +1,9 @@
+import * as T from 'three'
+import { surface } from './surface'
+import { plankHeight } from './curve'
+import { wovenRug } from './rug'
 import { windowDepth } from './arrangement'
-import { box, group, ivory, pi, panel, type Parent } from './model'
+import { box, group, ivory, type Parent } from './model'
 import { parquet } from './textures'
 
 const spines = ['#de6951', '#287f74', '#f9cf69', '#97cac4', '#fff1c5', '#67909d']
@@ -16,5 +20,11 @@ export function books(parent: Parent, x: number, y: number, z: number, count: nu
 export function interior(parent: Parent) {
   const floor = parquet()
   floor.repeat.set(8, 4)
-  panel(parent, floor, 0, 0, 12 - windowDepth, 48, 24).rotation.x = -pi / 2
+  const deck = surface(parent, new T.MeshLambertMaterial({ map: floor }), 128, 96, (u, v) => {
+    const x = (u - 0.5) * 48
+    const z = 24 * (1 - v) - windowDepth
+    return [x, plankHeight(x, z), z]
+  })
+  deck.castShadow = false
+  return wovenRug(parent)
 }
