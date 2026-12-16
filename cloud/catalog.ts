@@ -148,6 +148,13 @@ export async function getStatuses() {
   })
 }
 
+// Switch may replace the status title with its matched library ID.
+export async function trailerFeed(platform: LivePlatform) {
+  if (platform === 'switch') return (await readFeeds([platform])).feeds[0]
+  const row = await lookup(catalogKey(platform, 'live'))
+  return { configured: !!scope().config[platform], ...readLive(row ?? undefined, Date.now()) }
+}
+
 export type LiveSnapshot = Awaited<ReturnType<typeof getStatuses>>
 
 export function progressIndexKey(p: ScanPlatform) {

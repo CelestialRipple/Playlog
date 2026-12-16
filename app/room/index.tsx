@@ -2,7 +2,7 @@
 
 import { useT } from '../language'
 import { Loading } from 'animal-island-ui'
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { ChevronDown, Clapperboard, Pause, Play, Radio } from 'lucide-react'
 import {
   appLifetime,
@@ -20,6 +20,7 @@ import { TiltControl } from './tilt-control'
 import dynamic from 'next/dynamic'
 import type { mountRoom } from './scene'
 import { StatusIsland } from './status-island'
+import { Trailer } from './trailer'
 import './room.css'
 
 const AppScreen = dynamic(() => import('./app-screen').then((m) => m.AppScreen))
@@ -30,8 +31,12 @@ function Television({
   state,
   now,
   open,
+  animate,
+  onVideo,
 }: {
   state: ReturnType<typeof roomState>
+  animate: boolean
+  onVideo: Room['setVideo']
   now: number
   open: (game: Game) => void
 }) {
@@ -49,6 +54,9 @@ function Television({
       title={tr('查看 ') + label + tr(' 详情')}
     >
       {art && <Cover key={art} item={{ ...game, cover: art }} sizes="480px" eager />}
+      {live && animate && !game.software && (
+        <Trailer key={game.id} id={game.id} platform={game.platform} onVideo={onVideo} />
+      )}
       <span className="tv-channel" data-live={live}>
         <PlatformIcon platform={game.platform} />
         {labels[game.platform]} · {live ? tr('正在玩') : tr('最近游玩')}
@@ -144,6 +152,7 @@ export default function Lounge({
   const canvas = useRef<HTMLCanvasElement>(null),
     screen = useRef<HTMLDivElement>(null)
   const room = useRef<Room | null>(null)
+  const onVideo = useCallback((video: HTMLVideoElement | null) => room.current?.setVideo(video), [])
   const greetButton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     const surface = canvas.current!,
@@ -241,7 +250,13 @@ export default function Lounge({
         data-tuned={playing}
         aria-busy={!playing}
       >
-        <Television state={state} now={now} open={open} />
+        <Television
+          state={state}
+          now={now}
+          open={open}
+          animate={ready && tuned && !paused}
+          onVideo={onVideo}
+        />
         {(arriving || !state.mode) && (
           <div
             className="tv-boot"

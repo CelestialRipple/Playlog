@@ -191,7 +191,7 @@ export function mountRoom(
     nook.tick(elapsed)
     dust(elapsed, light.day)
     const night = 1 - light.day
-    illuminate.update(elapsed, mode, motion.lift, night, hello.turn)
+    illuminate.update(elapsed, delta, mode, motion.lift, night, hello.turn)
     if (!tuned && mode && progress >= 0.62) {
       tuned = true
       onTuned()
@@ -275,6 +275,7 @@ export function mountRoom(
   canvas.addEventListener('webglcontextlost', failed)
   schedule()
   return {
+    setVideo: illuminate.setVideo,
     tilt(event: DeviceOrientationEvent | null) {
       const position = readTilt(event, window.screen.orientation?.angle ?? window.orientation ?? 0)
       if (!event) {
@@ -304,6 +305,7 @@ export function mountRoom(
     },
     destroy() {
       disposed = true
+      illuminate.setVideo(null)
       window.clearInterval(clock)
       window.clearTimeout(resetTimer)
       greetButton?.removeEventListener('click', greet)

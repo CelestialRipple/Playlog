@@ -11,7 +11,7 @@ export async function GET(request: Request) {
     Response.json(value, { status, headers: { 'Cache-Control': 'no-store' } })
   switch (pathname) {
     case '/api/activity':
-      return reply(activity)
+      return reply(searchParams.has('trailer') ? {} : activity)
     case '/api/designer': {
       const data = designerData('', false, initialProfile, activity.feeds)
       const covers = new Map(games.map((game) => [game.id, game.cover]))

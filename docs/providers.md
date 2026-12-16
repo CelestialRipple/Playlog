@@ -12,6 +12,12 @@ Cloudflare 版进入 `/account` 的「平台连接」，单人开发版进入 `/
 | [豆瓣电影](https://movie.douban.com/) | `DOUBAN_USER_ID` | 使用可见的个人条目，受隐私、访问限制和封面服务影响。单人模式可用 `TMDB_POSTERS=off` 关闭替代封面。 |
 | Apple Music | Cloudflare 版网页导入 | 从「音乐」导出资料库 XML。仅展示有记录的曲目和最近播放时间，导出后新增的资料需重新导入。 |
 
+## 主页电视预告片
+
+仅在正在游玩且电视可见时尝试播放。Steam 用 AppID 查询商店，PSN、Xbox 和 Switch 会把游戏标题发给 Steam 商店，只采用唯一且同名的结果。查询不附带平台账号、密钥或 Cookie。商店短片地址和无匹配结果缓存一天。
+
+电视先显示封面，再静音循环播放 Steam 返回的 [6 秒短片](https://partner.steamgames.com/doc/store/trailer)。访客浏览器直接从 Steam CDN 加载视频。房间在本地根据画面颜色和明暗调整电视反光，不保存或上传视频帧。暂停房间动画、启用浏览器省流量模式、商店没有合适的视频或浏览器拦截播放时保留封面。
+
 ## 本地导入
 
 在 Cloudflare 版的个人连接页面，按提示选择 Steam 缓存、Epic 启动器文件或音乐 XML。浏览器解析选中的文件后，先核对预览与当前账户再提交。服务端会收到确认的条目。缺少许可来源的 Steam 条目不能据此认定为家庭共享。不要把原始文件粘贴到工单。单人本机模式如需额外读取 macOS Steam 缓存，可在 `.env.local` 选择 `PLAYLOG_STEAM_LOCAL=on`。

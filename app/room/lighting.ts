@@ -2,6 +2,7 @@ import * as T from 'three'
 import { display } from './furniture'
 import { mesh, painted, sides, soft, type Parent } from './model'
 import type { Mode } from './state'
+import { videoLight } from './video-light'
 
 const tint: Record<Mode, string> = {
   psn: '#6ebaff',
@@ -52,6 +53,7 @@ export function screenLight(tv: Parent, seat: Parent) {
   const spillHeight = 0.029
   const spill = soft(tv, 0, spillHeight, 2.12, 5.42, 4.15, 0)
   spill.material.blending = T.AdditiveBlending
+  const video = videoLight()
   const color = new T.Color(),
     palette = new T.Color()
   const floorPoint = new T.Vector3()
@@ -61,26 +63,37 @@ export function screenLight(tv: Parent, seat: Parent) {
     spill.position.set(floorPoint.x * 0.48, spillHeight, floorPoint.z * 0.48)
     spill.rotation.set(-Math.PI / 2, Math.atan2(floorPoint.x, floorPoint.z), 0, 'YXZ')
   }
-  function update(t: number, mode: Mode | null, blend: number, night: number, turn: number) {
-    const brightness =
-      (mode === 'Mac' || mode === 'iPhone' ? 1 - (0.56 - 0.33 * night) * blend : 1) *
-      (0.96 + 0.044 * Math.sin(t * 1.31) + 0.024 * Math.sin(t * 3.52))
+  function update(
+    t: number,
+    delta: number,
+    mode: Mode | null,
+    blend: number,
+    night: number,
+    turn: number,
+  ) {
     color.set('#92f5e5')
     if (mode) color.lerp(palette.set(tint[mode]), blend)
     color.lerp(palette.set('#dadfff'), 0.16)
+    const hues = video.update(t, delta, color)
+    // Only simulate a flicker on static artwork. Live frames carry their own brightness.
+    const brightness = hues.dynamic
+      ? 1
+      : (mode === 'Mac' || mode === 'iPhone' ? 1 - (0.56 - 0.33 * night) * blend : 1) *
+        (0.96 + 0.044 * Math.sin(t * 1.31) + 0.024 * Math.sin(t * 3.52))
     for (const [i, spot] of sources.entries()) {
-      spot.color.copy(color)
-      spot.intensity = (10 + 13.8 * night + 0.8 * Math.cos(2.24 * t + i * 2)) * brightness
+      spot.color.copy(i === 0 ? hues.left : hues.right)
+      const flicker = hues.dynamic ? 0 : 0.8 * Math.cos(2.24 * t + i * 2)
+      spot.intensity = (10 + 13.8 * night + flicker) * brightness
     }
-    reflected.color.copy(color)
+    reflected.color.copy(hues.panel)
     reflected.position.set(-1.48 - 0.53 * turn, 2.6 + 0.85 * turn, 1.69 - 1.21 * turn)
     reflected.intensity = night * brightness * (1.72 + 4.3 * turn)
-    bounce.color.copy(color)
+    bounce.color.copy(hues.floor)
     bounce.intensity = night * brightness * 3.25
-    bloom.color.copy(color)
+    bloom.color.copy(hues.panel)
     bloom.opacity = (0.32 + night * 0.34) * brightness
-    spill.material.color.copy(color)
+    spill.material.color.copy(hues.floor)
     spill.material.opacity = (0.035 + night * 0.067) * brightness
   }
-  return { update, aim }
+  return { update, aim, setVideo: video.setVideo }
 }

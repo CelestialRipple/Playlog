@@ -65,7 +65,7 @@ export async function readLibrary(
   return { history, stale: !!result.stale }
 }
 
-async function readPlatform(
+export async function readPlatform(
   platform: Platform,
   account: Account | null,
   snapshot: boolean,

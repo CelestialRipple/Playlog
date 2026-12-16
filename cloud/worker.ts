@@ -15,7 +15,8 @@ import { designerData, printCover } from '../lib/designer.ts'
 import { pileCovers, pileStrips } from './pile.ts'
 import appWorker, { currentApp, type AppEnv } from '../experiments/apple-presence/worker.ts'
 import { type Env, within, safeJSON, rows, linksFor } from './runtime.ts'
-import { opening, getActivity, type LiveSnapshot } from './catalog.ts'
+import { liveTrailer } from '../lib/trailers.ts'
+import { opening, getActivity, trailerFeed, type LiveSnapshot } from './catalog.ts'
 import { ensureLive, refreshDue, syncProgress } from './catalog-sync.ts'
 import { gameStatus, otherStatus, type StatusFeed } from './status.ts'
 import { achievements, gameDetails } from '../lib/achievements.ts'
@@ -280,6 +281,8 @@ const worker = {
           async () => {
             if (embed) return widget(uid, scoped, req)
             if (publicApi) return statusResponse(req, url, scoped)
+            if (url.pathname === '/api/activity' && url.searchParams.has('trailer'))
+              return reply((await liveTrailer(url.searchParams, trailerFeed)) ?? {})
             const manual =
               self && url.pathname === '/api/activity' && req.headers.get('X-Playlog') === 'history'
             let live: LiveSnapshot | undefined

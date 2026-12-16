@@ -255,6 +255,20 @@
 .broadcast .art img {
   object-position: 50% 36%;
 }
+.tv-trailer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  z-index: -2;
+  opacity: 0;
+  transition: opacity 0.36s ease;
+}
+.tv-trailer[data-playing] {
+  opacity: 1;
+}
 .broadcast::before,
 .broadcast::after {
   content: '';
