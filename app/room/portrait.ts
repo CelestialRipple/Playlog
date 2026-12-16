@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { eyeLine } from './arrangement'
 import {
   batch,
   group,
@@ -16,7 +17,7 @@ import {
 import { profile, surface } from './surface'
 
 export const skin = '#ffd2ac'
-export const headHeight = 1.54
+const headHeight = 1.54
 const mix = T.MathUtils.lerp
 const honey = '#ffdf68'
 const hairlight = new T.Color('#ffea86')
@@ -235,13 +236,13 @@ export function face(parent: Parent) {
   bob(hair)
   batch(hair, new T.MeshPhongMaterial({ vertexColors: true, specular: '#604a31', shininess: 11 }))
   const ears = sides.map((side) => ear(head, side))
-  const eyes = pivot(head, 0, -0.095, 0)
+  const eyes = pivot(head, 0, eyeLine.y, 0)
   const paint = new T.MeshLambertMaterial({ map: eyePaint(), alphaTest: 0.35 })
   for (const side of sides) {
     const eye = surface(eyes, paint, 14, 10, (u, v) => {
       const x = side * 0.363 + (u - 0.5) * 0.354,
         y = (v - 0.5) * 0.361
-      return [x, y, front(x, y - 0.095) + 0.012]
+      return [x, y, front(x, y + eyeLine.y) + 0.012]
     })
     eye.castShadow = false
   }

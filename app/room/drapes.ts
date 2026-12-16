@@ -37,7 +37,8 @@ function curtain(parent: Parent, side: number) {
         const width = 0.155 + (lower ? 0.47 * t : 1.91 * Math.pow(t, 0.69))
         const wave = Math.cos(tau * (4 * u + 0.06 * t))
         const x = side * ((u - 0.5) * 2 * width - (lower ? 0.019 : 0.86) * t ** 2)
-        const y = lower ? -1.35 * t + 0.04 * t * wave : 6.2 * t
+        // Extend the top fold beyond the frame when a phone tilts back.
+        const y = lower ? -1.35 * t + 0.04 * t * wave : 6.2 * t + 3 * Math.max(0, (t - 0.62) / 0.38) ** 3
         const z = (0.069 + 0.077 * Math.sqrt(t)) * wave + 0.036 + 0.2 * Math.sin(3.14 * t)
         return [x, y, z]
       },

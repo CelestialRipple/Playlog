@@ -93,8 +93,8 @@
   }
   @container (aspect-ratio < 1) {
     .tv-screen {
-      transform: translate(50cqw, 50cqh) scale(max(100cqw / 720px, 100cqh / 1280px))
-        translate(-360px, -640px) matrix(0.328058, 0.096859, 0, 0.30615, 213.768, 345.671);
+      transform: translate(50cqw, 50cqh) scale(max(100cqw / 720px, 100cqh / 1620px))
+        translate(-360px, -810px) matrix(0.231492, 0.087947, 0, 0.277528, 345.383, 646.396);
     }
   }
 }

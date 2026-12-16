@@ -1,10 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { PerspectiveCamera, Vector3 } from 'three'
+import { Euler, PerspectiveCamera, Vector3 } from 'three'
 import {
   equipment,
   arrangement,
   cameraView,
+  portraitWidth,
+  eyeLine,
+  screenGaze,
   coastalView,
   coastDepth,
   setSeaView,
@@ -157,8 +160,30 @@ test('手机默认视角降低，左右转动仍可看到电视两侧，桌面�
     for (const edge of [-1.9, 1.9]) {
       const pos =
         tv.x * Math.cos(yaw) - tv.z * Math.sin(yaw) + edge * tv.scale * Math.cos(tv.yaw - yaw)
-      assert(Math.abs(pos) * zoom < 6.455 / 2)
+      assert(Math.abs(pos) * zoom < portraitWidth / 2)
     }
+  }
+})
+
+test('游戏时从眼睛朝向电视中心，低于眼高的屏幕不会让角色仰头', () => {
+  for (const aspect of [0.42, 0.56, 0.85, 1, 1.6]) {
+    const { sofa, tv } = arrangement(aspect)
+    const center = new Vector3(0, 2.306, 0.129)
+      .multiplyScalar(tv.scale)
+      .applyEuler(new Euler(0, tv.yaw, 0))
+      .add(new Vector3(tv.x, 0, tv.z))
+    const head = new Vector3(sofa.x, (1.037 + 1.54) * sofa.scale, sofa.z)
+    const target = center.sub(head).divideScalar(sofa.scale)
+    const { pitch, yaw } = screenGaze(target)
+    assert(pitch > 0 && pitch < 0.16)
+    assert(yaw > 0 && yaw < Math.PI / 2)
+
+    // Transform the target back into face space and check it against the pupils.
+    const eye = new Vector3(0, eyeLine.y, eyeLine.z)
+    const ray = new Vector3(Math.sin(eyeLine.yaw), 0, Math.cos(eyeLine.yaw))
+    const inFace = target.applyEuler(new Euler(-pitch, -yaw, 0, 'XYZ')).sub(eye)
+    assert(inFace.dot(ray) > 0)
+    assert(inFace.cross(ray).length() < 0.02)
   }
 })
 
@@ -310,7 +335,7 @@ test('打招呼先看镜头再笑，动作结束后完全回到原姿势', () =>
 test('转动时窗外近景比远岛移动得多，天际线稳定，倒影对齐船身', () => {
   for (const [p, width, height] of [
     [0, 10.51, 6.57],
-    [1, 6.455, 11.47],
+    [1, portraitWidth, portraitWidth * (1620 / 720)],
   ]) {
     const project = (direction: number) => {
       const { yaw, pitch } = cameraView(p, true, direction, direction)

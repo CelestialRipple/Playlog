@@ -3,7 +3,7 @@ import { entrance, ease, pickup } from './entrance'
 import { greeting, greetingSeconds } from './greeting'
 import { tiltReader } from './tilt'
 import { screenLight } from './lighting'
-import { arrangement, cameraView, equipment } from './arrangement'
+import { arrangement, cameraView, cameraHeight, equipment, portraitWidth } from './arrangement'
 import { coast } from './coast'
 import { roomLight, type Weather } from './weather'
 import { glassDrops } from './precipitation'
@@ -114,12 +114,12 @@ export function mountRoom(
   // The camera and HTML screen share the same interpolated transform.
   function frame() {
     const aspect = w / h
-    const seed = aspect < 1 ? 720 / 1280 : 1440 / 900
+    const seed = aspect < 1 ? 720 / 1620 : 1440 / 900
     const enter = paused ? 1 : ease(elapsed, 0, 0.64)
     const layout = arrangement(T.MathUtils.lerp(seed, aspect, enter))
     p = layout.portrait
-    const initial = (aspect < 1 ? 6.455 : 10.51) * Math.min(1, aspect / seed)
-    const final = Math.max(10.51 - 4.055 * p, aspect * (6.47 + 2.53 * p))
+    const initial = (aspect < 1 ? portraitWidth : 10.51) * Math.min(1, aspect / seed)
+    const final = Math.max(T.MathUtils.lerp(10.51, portraitWidth, p), aspect * (6.47 + 2.53 * p))
     const width = T.MathUtils.lerp(initial, final, enter)
     camera.left = -width / 2
     camera.right = width / 2
@@ -158,7 +158,7 @@ export function mountRoom(
       camera.zoom = view.zoom
       camera.updateProjectionMatrix()
     }
-    const target = 1.503 - p * 0.45
+    const target = cameraHeight
     camera.position.set(
       18 * Math.cos(pitch) * Math.sin(yaw),
       target + 18 * Math.sin(pitch),

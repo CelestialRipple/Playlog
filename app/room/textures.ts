@@ -50,12 +50,16 @@ export function maple(round = false) {
 export function parquet() {
   return tile(
     painted(1024, 1024, (c) => {
-      const rnd = random(734)
+      const layout = random(734)
       c.fillStyle = '#b8784c'
       c.fillRect(0, 0, 1024, 1024)
       for (let row = 0; row < 10; row++) {
-        const start = Math.floor(rnd() * 510)
-        for (let col = -1; col < 3; col++) {
+        const start = Math.floor(layout() * 512)
+        // The two clipped ends belong to one plank when the texture repeats.
+        const wrapped = Math.floor(layout() * 2 ** 32)
+        const whole = Math.floor(layout() * 2 ** 32)
+        for (let col = -1; col <= 1; col++) {
+          const rnd = random(col === 0 ? whole : wrapped)
           const x = start + col * 512,
             y = row * 102.4
           c.fillStyle = ['#e7b179', '#dc9962', '#e8ab71', '#e3a776', '#efb981'][

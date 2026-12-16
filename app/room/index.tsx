@@ -83,10 +83,10 @@ function poster(canvas: HTMLCanvasElement, screen: HTMLElement) {
     h = canvas.clientHeight
   const tall = w < h
   const width = tall ? 720 : 1440,
-    height = tall ? 1280 : 900
+    height = tall ? 1620 : 900
   const scale = Math.max(w / width, h / height)
   const [a, b, d, x, y] = tall
-    ? [0.328058, 0.074523, 0.333878, 209.306, 303.482]
+    ? [0.231492, 0.087947, 0.277528, 345.383, 646.396]
     : [0.417933, 0.125954, 0.505048, 702.275, 141.357]
   screen.style.transform = `matrix(${a * scale},${b * scale},0,${d * scale},${(w - width * scale) / 2 + x * scale},${(h - height * scale) / 2 + y * scale})`
 }

@@ -141,7 +141,7 @@ export function readingNook(parent: Parent) {
       const p = portrait
       const x = -Math.max(4.42 - 1.82 * p, Math.min(5.75, width * 0.5 - 0.89))
       pot.scale.setScalar(0.853 - 0.255 * p)
-      const z = -1.73 + 0.8 * p
+      const z = -1.73 - 0.55 * p
       pot.position.set(x, plankHeight(x, z), z)
       const tx = Math.min(5.78, width * 0.5 - 0.865) - 0.54 * p
       const tz =

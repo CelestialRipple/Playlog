@@ -1,12 +1,12 @@
 import * as T from 'three'
 import { soft, mesh, orb, pivot, pi, sides, type Parent } from './model'
 import type { pickup } from './entrance'
-import { face, headHeight, skin } from './portrait'
+import { face, skin } from './portrait'
 import { display } from './furniture'
 import { gear } from './devices'
 import { outfit, blouseSleeve } from './outfit'
 import { greeting } from './greeting'
-import { equipment } from './arrangement'
+import { equipment, screenGaze } from './arrangement'
 import type { Mode } from './state'
 
 function glints(parent: Parent) {
@@ -123,20 +123,18 @@ export function player(parent: Parent) {
     yaw = 0,
     viewPitch = 0,
   ) => {
-    // Sit closer to the cushion edge so the armrest clears the knees in portrait.
-    seated.position.set(-0.1 * portrait, 1.037, 0.29 + 0.278 * portrait)
-    tvCenter.set(portrait * 0.91, display.y, display.z)
-    parent.worldToLocal(tv.localToWorld(tvCenter)).sub(seated.position)
-    const pitch = Math.atan2(headHeight - tvCenter.y, Math.hypot(tvCenter.x, tvCenter.z))
-    const towards = Math.atan2(tvCenter.x, tvCenter.z)
+    seated.position.set(-0.1 * portrait, 1.037, 0.29)
+    tv.localToWorld(tvCenter.set(0, display.y, display.z))
+    parent.worldToLocal(vec.copy(tvCenter)).sub(seated.position)
+    const towards = Math.atan2(vec.x, vec.z)
     const held = mode && equipment[mode].held
     const mobile = held === 'iPhone',
       laptop = held === 'Mac'
     const handheld = mobile || laptop
     const { gear, look, lift, reach: grab } = motion
     const arc = Math.sin(lift * pi)
-    const resting = towards - 0.36 - 0.397 * portrait
-    const play = handheld ? -0.129 - 0.364 * portrait : resting
+    const resting = towards - 0.36 - 0.045 * portrait
+    const play = handheld ? -0.129 + 0.15 * portrait : resting
     seated.rotation.y = mix(resting, play, lift) - 0.28 * look
     const { turn, shoulders, hips, step, joy, hop, wave, swing, dip } = hello
     const turnToViewer = yaw - parent.rotation.y - seated.rotation.y
@@ -168,20 +166,20 @@ export function player(parent: Parent) {
       0.135 * look -
       0.065 * arc +
       0.032 * swing
+    // The TV stays fixed in the room as the camera moves. Only a greeting
+    // makes the player turn to the viewer.
+    const gaze = screenGaze(torso.worldToLocal(tvCenter).sub(head.position))
+    const devicePitch = (mobile ? 0.408 : 0.327) - torso.rotation.x
+    const heldWeight = handheld ? lift : 0
+    const facePitch = mix(gaze.pitch, devicePitch, heldWeight)
+    const faceYaw = mix(gaze.yaw, mobile ? -0.182 : -0.108, heldWeight)
     head.rotation.set(
-      mix(pitch, mobile ? 0.408 : laptop ? 0.327 : pitch, lift) -
-        torso.rotation.x +
-        0.036 * Math.sin(t * 2.8) +
-        0.39 * look,
-      mix(-0.15 + 0.262 * portrait, mobile ? -0.182 : -0.108, lift) +
-        0.03 * Math.cos(t * 1.7) -
-        0.41 * look,
+      facePitch + 0.036 * Math.sin(t * 2.8) + 0.39 * look,
+      faceYaw + 0.03 * Math.cos(t * 1.7) - 0.41 * look,
       -0.069 * tilt + 0.08 * look,
       'YXZ',
     )
-    // The head leads, then the shoulders and hips catch up. Compensate
-    // for both so the face keeps looking at the viewer during the wave.
-    head.rotation.y = mix(head.rotation.y, turnToViewer, turn) - hipTurn - torso.rotation.y
+    head.rotation.y = mix(head.rotation.y, turnToViewer - hipTurn - torso.rotation.y, turn)
     head.rotation.x = mix(
       head.rotation.x,
       -viewPitch - torso.rotation.x + 0.039 * joy - 0.056 * hop,
