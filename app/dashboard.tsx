@@ -1,5 +1,5 @@
 'use client'
-import { syncMs } from '../lib/sync-policy.ts'
+import { presenceDelay, syncMs } from '../lib/sync-policy.ts'
 import { siteOwner } from '../lib/site-config.ts'
 
 import { useT } from './language'
@@ -70,9 +70,12 @@ function useActivity(initial: Activity) {
   const [initializing, setInitializing] = useState(true)
   const [failed, setFailed] = useState(false)
   const active = useRef<AbortController | null>(null)
-  const read = useCallback(async (historyOnly = false) => {
+  const timer = useRef<number | undefined>(undefined)
+  const read = useCallback(async function readActivity(historyOnly = false) {
     if (historyOnly) active.current?.abort()
     else if (active.current || document.hidden) return
+    window.clearTimeout(timer.current)
+    let delay = syncMs.presence
     const ctrl = new AbortController()
     active.current = ctrl
     setBusy(true)
@@ -83,7 +86,10 @@ function useActivity(initial: Activity) {
         signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(20000)]),
       })
       if (!response.ok) throw new Error('Fetch failed')
-      setData(await response.json())
+      const next: Activity & { canManage?: boolean } = await response.json()
+      if (active.current !== ctrl) return
+      delay = presenceDelay(next.feeds, response.headers.get('date'))
+      setData(next)
       setFailed(false)
     } catch {
       if (!ctrl.signal.aborted) setFailed(true)
@@ -93,18 +99,19 @@ function useActivity(initial: Activity) {
         setBusy(false)
         setInitializing(false)
         active.current = null
+        timer.current = window.setTimeout(() => void readActivity(), delay)
       }
     }
   }, [])
   const refresh = useCallback(() => read(), [read])
   useEffect(() => {
-    const start = window.setTimeout(refresh, 0)
-    const timer = window.setInterval(refresh, syncMs.presence)
+    timer.current = window.setTimeout(refresh, 0)
     document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('online', refresh)
     return () => {
-      clearTimeout(start)
-      clearInterval(timer)
+      window.clearTimeout(timer.current)
       document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('online', refresh)
       active.current?.abort()
       active.current = null
     }

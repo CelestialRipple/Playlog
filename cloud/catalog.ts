@@ -143,10 +143,12 @@ export async function getStatuses() {
   const records = await rows(platforms.map((p) => catalogKey(p, 'live')))
   const now = Date.now()
   return platforms.map((platform) => {
-    const { presence, checkedAt } = readLive(records.get(catalogKey(platform, 'live')), now)
-    return { platform, configured: fallback(platform).configured, presence, checkedAt }
+    const live = readLive(records.get(catalogKey(platform, 'live')), now)
+    return { platform, configured: fallback(platform).configured, ...live }
   })
 }
+
+export type LiveSnapshot = Awaited<ReturnType<typeof getStatuses>>
 
 export function progressIndexKey(p: ScanPlatform) {
   return catalogKey(p, 'achievement-index')
@@ -157,8 +159,9 @@ export function progressKey() {
   return keyFor('card-progress', JSON.stringify([steam?.id, psn?.revision, xbox?.revision]))
 }
 
-async function readFeeds(selected: readonly LivePlatform[], all = false) {
-  const keys = selected.flatMap((p) => [catalogKey(p, 'live'), catalogKey(p, 'games')])
+async function readFeeds(selected: readonly LivePlatform[], all = false, live?: LiveSnapshot) {
+  const keys = selected.map((p) => catalogKey(p, 'games'))
+  if (!live) keys.push(...selected.map((p) => catalogKey(p, 'live')))
   const steam = scope().config.steam
   const imports = steam && keyFor('import-steam', steam.id)
   if (imports && selected.includes('steam')) keys.push(imports)
@@ -171,15 +174,17 @@ async function readFeeds(selected: readonly LivePlatform[], all = false) {
     }
   }
   const records = await rows([...keys, progressKey()])
+  const now = Date.now()
   const index = records.get(progressKey())
   const progress: ProgressMap = index ? JSON.parse(index.value).progress : {}
   const feeds: Feed[] = selected.map((p) => {
     const archive = records.get('archive-v1-' + p)
     if (archive) return archivedFeed(p, JSON.parse(archive.value))
     const seed = fallback(p)
-    const live = records.get(catalogKey(p, 'live'))
     const games = records.get(catalogKey(p, 'games'))
-    const { presence, checkedAt, failed, observed } = readLive(live, Date.now())
+    // A slow library query must not expire a reading already checked by ensureLive.
+    const { presence, checkedAt, failed, observed } =
+      live?.find((f) => f.platform === p) ?? readLive(records.get(catalogKey(p, 'live')), now)
     let history: Game[] = games ? JSON.parse(games.value) : seed.history
     if (games && (p === 'steam' || p === 'psn')) {
       const known = new Map(seed.history.map((g) => [g.id, g.progress]))
@@ -252,8 +257,10 @@ export async function scanCatalog(p: ScanPlatform) {
   return { games: feeds[0].history, index, loaded: records.has(catalogKey(p, 'games')) }
 }
 
-export async function getActivity() {
-  const { feeds, records } = await readFeeds(platforms, true)
+// Shared achievement lookups call the Node adapter signature getActivity(true, config).
+export async function getActivity(snapshot?: boolean | LiveSnapshot) {
+  const live = Array.isArray(snapshot) ? snapshot : undefined
+  const { feeds, records } = await readFeeds(platforms, true, live)
   for (const platform of catalogPlatforms) {
     const account = scope().config[platform]
     if (account) {

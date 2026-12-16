@@ -2,6 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { gameStatus, otherStatus, readLive, type StatusFeed } from '../cloud/status.ts'
 import { appLifetime, type Presence } from '../lib/types.ts'
+import { presenceDelay } from '../lib/sync-policy.ts'
+import { getSteamPresence } from '../lib/steam.ts'
 
 const time = Date.parse('2026-12-12T10:00:00Z')
 function feed(state: Presence['state']): StatusFeed {
@@ -50,6 +52,32 @@ test('Two-minute expiration and failed readings never imply offline or continue 
   )
   assert.equal(readLive(undefined, time).checkedAt, undefined)
 })
+test('Open dashboards schedule from the oldest checked platform using the server clock', () => {
+  const steam = feed('playing')
+  const later = { ...feed('offline'), checkedAt: time + 900 }
+  const at = (age: number) => new Date(time + age).toUTCString()
+  assert.equal(presenceDelay([later, steam], at(0)), 120000)
+  assert.equal(presenceDelay([later, steam], at(67000)), 53000)
+  assert.equal(presenceDelay([steam], at(119000)), 5000)
+  assert.equal(presenceDelay([steam], at(120000)), 5000)
+  assert.equal(presenceDelay([steam], at(300000)), 120000)
+  assert.equal(presenceDelay([steam], null), 120000)
+  assert.equal(presenceDelay([{ ...steam, configured: false }], at(67000)), 120000)
+})
+test('Steam retries a transient failure once and respects rate limits and authorization', async (t) => {
+  const account = { id: 'test-player', secret: 'test-key' }
+  const codes = [503, 200, 403, 429, 502, 503]
+  const request = t.mock.method(globalThis, 'fetch', async () => {
+    const status = codes.shift()
+    return status === 200
+      ? Response.json({ response: { players: [{ gameid: '42', gameextrainfo: 'Example' }] } })
+      : new Response(null, { status })
+  })
+  assert.equal((await getSteamPresence(account)).state, 'playing')
+  for (const status of [403, 429, 503]) await assert.rejects(getSteamPresence(account), { status })
+  assert.equal(request.mock.callCount(), 6)
+})
+
 test('Separate other endpoint respects game priority, app expiry, and field filtering', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: time })
   const event = {

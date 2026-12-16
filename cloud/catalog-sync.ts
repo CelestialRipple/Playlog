@@ -18,6 +18,7 @@ import {
   fallback,
   baseFilms,
   getStatuses,
+  type LiveSnapshot,
   progressKey,
 } from './catalog.ts'
 import { parsePage, parseRss, mergeMovies } from '../lib/movies.ts'
@@ -112,22 +113,29 @@ function enabled(p: LivePlatform) {
   return a && providers[p].canPoll?.(a) !== false
 }
 
+function needsRefresh(feeds: LiveSnapshot) {
+  const expiresBefore = Date.now() - presenceTTL
+  return feeds.some((f) => enabled(f.platform) && (!f.checkedAt || f.checkedAt <= expiresBefore))
+}
+
 export async function ensureLive() {
-  const current = await getStatuses()
-  const due = current.filter(
-    (f) => enabled(f.platform) && (!f.checkedAt || f.checkedAt <= Date.now() - presenceTTL),
-  )
-  if (!due.length) return current
+  let current = await getStatuses()
+  if (!needsRefresh(current)) return current
   const key = keyFor('presence-lease', platforms.map((p) => catalogKey(p, 'live')).join('/'))
   if (await claim(key, presenceTTL)) {
     await Promise.all(
       current.filter((f) => enabled(f.platform)).map((f) => refreshPresence(f.platform)),
     )
-  } else {
-    // Another request has started polling. Let it publish without launching a second poll.
-    await new Promise((r) => setTimeout(r, 400))
+    return getStatuses()
   }
-  return getStatuses()
+  // Another visitor owns this poll. Providers publish independently, so a single
+  // fixed sleep can leave the slower platforms expired. Only re-read local rows.
+  for (const delay of [250, 500, 1000, 2000, 4000]) {
+    await new Promise((r) => setTimeout(r, delay))
+    current = await getStatuses()
+    if (!needsRefresh(current)) break
+  }
+  return current
 }
 
 export async function refreshHistory(source: Source, force = false) {

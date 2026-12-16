@@ -30,6 +30,7 @@ test('Cloud accounts, one-time codes, per-user cache, grants and session revocat
   sql.exec(schema)
   sql.exec(readFileSync('cloud/migrations/0004_achievements.sql', 'utf8'))
   sql.exec(readFileSync('cloud/migrations/0003_passwords.sql', 'utf8'))
+  let onCatalogRead: (() => void) | undefined
   const DB = {
     prepare(q: string) {
       const stmt = sql.prepare(q)
@@ -43,6 +44,7 @@ test('Cloud accounts, one-time codes, per-user cache, grants and session revocat
           return stmt.get(...args) ?? null
         },
         async all() {
+          if (args.some((k) => String(k).startsWith('games-steam-'))) onCatalogRead?.()
           return { results: stmt.all(...args) }
         },
         async run() {
@@ -998,4 +1000,47 @@ test('Cloud accounts, one-time codes, per-user cache, grants and session revocat
   const prior = upstream
   await worker.scheduled({}, env)
   assert.equal(upstream, prior)
+
+  await t.test('A catalog read crossing the two-minute boundary keeps its checked Steam result', async (t) => {
+    const start = Date.now() + 300000
+    let now = start
+    t.mock.method(Date, 'now', () => now)
+    let polls = 0
+    t.mock.method(globalThis, 'fetch', async (input: URL) => {
+      if (!String(input).includes('/GetPlayerSummaries/')) throw Error('offline')
+      polls++
+      return Response.json({ response: { players: [{ gameid: '42', gameextrainfo: 'Example' }] } })
+    })
+    const steam = async () => (await get('/api/activity')).feeds[0]
+    const first = await steam()
+    assert.equal(first.presence.state, 'playing')
+    await Promise.all(tasks)
+    now = start + 119950
+    onCatalogRead = () => { now = start + 120050 }
+    const edge = await steam()
+    onCatalogRead = undefined
+    assert.equal(now, start + 120050)
+    assert.equal(edge.presence.state, 'playing')
+    assert.equal(edge.failed, false)
+    assert.equal(polls, 1)
+    assert.equal((await steam()).checkedAt, now)
+    assert.equal(polls, 2)
+    await Promise.all(tasks)
+  })
+
+  await t.test('Concurrent visitors wait for the same slow Steam poll', async (t) => {
+    const now = Date.now() + 900000
+    t.mock.method(Date, 'now', () => now)
+    let polls = 0
+    t.mock.method(globalThis, 'fetch', async (input: URL) => {
+      if (!String(input).includes('/GetPlayerSummaries/')) throw Error('offline')
+      polls++
+      await new Promise((resolve) => setTimeout(resolve, 600))
+      return Response.json({ response: { players: [{ personastate: 0 }] } })
+    })
+    const pair = await Promise.all([get('/api/activity'), get('/api/activity')])
+    assert.equal(polls, 1)
+    assert.deepEqual(pair.map((data) => data.feeds[0].presence.state), ['offline', 'offline'])
+    await Promise.all(tasks)
+  })
 })

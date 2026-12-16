@@ -15,7 +15,7 @@ import { designerData, printCover } from '../lib/designer.ts'
 import { pileCovers, pileStrips } from './pile.ts'
 import appWorker, { currentApp, type AppEnv } from '../experiments/apple-presence/worker.ts'
 import { type Env, within, safeJSON, rows, linksFor } from './runtime.ts'
-import { opening, getActivity } from './catalog.ts'
+import { opening, getActivity, type LiveSnapshot } from './catalog.ts'
 import { ensureLive, refreshDue, syncProgress } from './catalog-sync.ts'
 import { gameStatus, otherStatus, type StatusFeed } from './status.ts'
 import { achievements, gameDetails } from '../lib/achievements.ts'
@@ -67,9 +67,9 @@ async function statusResponse(req: Request, url: URL, env: AppEnv) {
     return new Response(null, { status: 503, headers: publicHeaders })
   }
 }
-async function api(url: URL, env: AppEnv, canManage: boolean, ctx: Context) {
+async function api(url: URL, env: AppEnv, canManage: boolean, ctx: Context, live?: LiveSnapshot) {
   if (url.pathname === '/api/opening' && !url.search) return reply(await opening())
-  if (url.pathname === '/api/gamecard' && !url.search) return reply(await publicCard())
+  if (url.pathname === '/api/gamecard' && !url.search) return reply(await publicCard(live))
   const params = url.searchParams
   if (url.pathname === '/api/pile') {
     if (!url.search) return reply(await pileStrips())
@@ -85,7 +85,7 @@ async function api(url: URL, env: AppEnv, canManage: boolean, ctx: Context) {
     return reply(await pileCovers(ids))
   }
   if (url.pathname === '/api/activity' && !url.search) {
-    const data = { ...(await getActivity()), canManage }
+    const data = { ...(await getActivity(live)), canManage }
     const [apps, movies] = await Promise.all([
       readReports(env)
         .then((reports) => appSnapshot(reports, Date.now(), gameActive(data.feeds)))
@@ -282,14 +282,15 @@ const worker = {
             if (publicApi) return statusResponse(req, url, scoped)
             const manual =
               self && url.pathname === '/api/activity' && req.headers.get('X-Playlog') === 'history'
+            let live: LiveSnapshot | undefined
             if (!manual && (url.pathname === '/api/activity' || url.pathname === '/api/gamecard')) {
-              await ensureLive()
+              live = await ensureLive()
               ctx.waitUntil(refreshDue().catch(() => {}))
               ctx.waitUntil(
                 syncProgress(queueProgress, () => drainScan(env, { uid })).catch(() => {}),
               )
             }
-            return api(url, scoped, self, ctx)
+            return api(url, scoped, self, ctx, live)
           },
           uid,
           await linksFor(env, uid),

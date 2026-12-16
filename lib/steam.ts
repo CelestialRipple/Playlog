@@ -19,15 +19,25 @@ export function steamTitle(game: Game) {
   return { ...game, name, facts: { ...game.facts, 应用类型: '试玩版' } }
 }
 
-async function steam(account: Account, path: string, args: Record<string, string>) {
+async function steam(account: Account, path: string, args: Record<string, string>, timeout?: number) {
   const url = new URL('https://api.steampowered.com/' + path + '/')
   url.search = new URLSearchParams(args).toString()
-  const response = await request(url, { 'x-webapi-key': account.secret })
+  const response = await request(url, { 'x-webapi-key': account.secret }, timeout)
   return (await response.json()).response
 }
 
 export async function getSteamPresence(account: Account) {
-  const data = await steam(account, 'ISteamUser/GetPlayerSummaries/v2', { steamids: account.id })
+  const read = (timeout?: number) =>
+    steam(account, 'ISteamUser/GetPlayerSummaries/v2', { steamids: account.id }, timeout)
+  // Retry a transient read once before caching a failure. Respect rate limits,
+  // rejected credentials and valid responses that contain no visible player.
+  const data = await read().catch(async (error: unknown) => {
+    const status = Number((error as { status?: number })?.status)
+    const network = error instanceof TypeError || (error instanceof Error && error.name === 'TimeoutError')
+    if (!(status >= 500 && status < 600) && !network) throw error
+    await new Promise((resolve) => setTimeout(resolve, 250))
+    return read(2000)
+  })
   return steamPresence(data.players[0])
 }
 
