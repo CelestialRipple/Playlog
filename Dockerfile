@@ -1,4 +1,4 @@
-FROM node:24-bookworm-slim AS build
+FROM node:26-bookworm-slim AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1 PLAYLOG_STANDALONE=1
 COPY package.json package-lock.json ./
@@ -12,7 +12,7 @@ ARG NEXT_PUBLIC_BLOG_URL
 ARG NEXT_PUBLIC_TIME_ZONE
 RUN npm run build
 
-FROM node:24-bookworm-slim AS server
+FROM node:26-bookworm-slim AS server
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000 PLAYLOG_LOCAL_SETTINGS=0
 COPY --from=build --chown=node:node /app/.next/standalone ./
