@@ -158,7 +158,7 @@ export function mountRoom(
       camera.zoom = view.zoom
       camera.updateProjectionMatrix()
     }
-    const target = cameraHeight
+    const target = cameraHeight(p)
     camera.position.set(
       18 * Math.cos(pitch) * Math.sin(yaw),
       target + 18 * Math.sin(pitch),

@@ -173,35 +173,35 @@ function front(x: number, y: number) {
   return 0.038 + 0.787 * r * Math.sqrt(Math.max(0, 1 - q)) * (1 + 0.176 * q)
 }
 
-function eyePaint() {
-  return painted(288, 292, (c) => {
-    const outline = new Path2D()
-    outline.moveTo(28, 260)
-    outline.bezierCurveTo(3, 111, 56, 19, 148, 19)
-    outline.bezierCurveTo(251, 19, 282, 117, 261, 251)
-    outline.quadraticCurveTo(152, 269, 28, 260)
-    outline.closePath()
-    c.fillStyle = '#fffdfa'
-    c.fill(outline)
-    c.save()
-    c.clip(outline)
-    const blue = c.createLinearGradient(118, 20, 220, 256)
-    blue.addColorStop(0, '#4b69e6')
-    blue.addColorStop(1, '#739ef5')
-    c.fillStyle = blue
-    c.beginPath()
-    c.ellipse(182, 154, 89, 123, -0.08, 0, tau)
-    c.fill()
-    c.fillStyle = '#3055bf'
-    c.beginPath()
-    c.ellipse(193, 152, 30, 43, -0.04, 0, tau)
-    c.fill()
-    c.restore()
-    c.strokeStyle = '#664437'
-    c.lineJoin = 'round'
-    c.lineWidth = 16
-    c.stroke(outline)
-  })
+function drawEye(c: CanvasRenderingContext2D, glance = eyeLine.yaw) {
+  const side = glance / eyeLine.yaw
+  c.clearRect(0, 0, 288, 292)
+  const outline = new Path2D()
+  outline.moveTo(28, 260)
+  outline.bezierCurveTo(3, 111, 56, 19, 148, 19)
+  outline.bezierCurveTo(251, 19, 282, 117, 261, 251)
+  outline.quadraticCurveTo(152, 269, 28, 260)
+  outline.closePath()
+  c.fillStyle = '#fffdfa'
+  c.fill(outline)
+  c.save()
+  c.clip(outline)
+  const blue = c.createLinearGradient(118, 20, 220, 256)
+  blue.addColorStop(0, '#4b69e6')
+  blue.addColorStop(1, '#739ef5')
+  c.fillStyle = blue
+  c.beginPath()
+  c.ellipse(144 + 38 * side, 154, 89, 123, -0.08, 0, tau)
+  c.fill()
+  c.fillStyle = '#3055bf'
+  c.beginPath()
+  c.ellipse(144 + 49 * side, 152, 30, 43, -0.04, 0, tau)
+  c.fill()
+  c.restore()
+  c.strokeStyle = '#664437'
+  c.lineJoin = 'round'
+  c.lineWidth = 16
+  c.stroke(outline)
 }
 
 export function face(parent: Parent) {
@@ -237,7 +237,9 @@ export function face(parent: Parent) {
   batch(hair, new T.MeshPhongMaterial({ vertexColors: true, specular: '#604a31', shininess: 11 }))
   const ears = sides.map((side) => ear(head, side))
   const eyes = pivot(head, 0, eyeLine.y, 0)
-  const paint = new T.MeshLambertMaterial({ map: eyePaint(), alphaTest: 0.35 })
+  const map = painted(288, 292, drawEye)
+  const paint = new T.MeshLambertMaterial({ map, alphaTest: 0.35 })
+  let lastGlance = eyeLine.yaw
   for (const side of sides) {
     const eye = surface(eyes, paint, 14, 10, (u, v) => {
       const x = side * 0.363 + (u - 0.5) * 0.354,
@@ -294,7 +296,13 @@ export function face(parent: Parent) {
     eyes.scale.y = openness
     eyes.position.z = 0.023 * (1 - openness ** 2)
   }
-  function expression(joy: number) {
+  function expression(joy: number, glance = eyeLine.yaw) {
+    // Both eyes share this canvas. Redraw only if the layout changes.
+    if (lastGlance !== glance) {
+      drawEye(map.image.getContext('2d'), glance)
+      map.needsUpdate = true
+      lastGlance = glance
+    }
     happy.visible = joy > 0.37
     eyes.visible = relaxed.visible = !happy.visible
   }

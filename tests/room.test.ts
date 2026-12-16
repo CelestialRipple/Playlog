@@ -148,6 +148,20 @@ test('横屏到竖屏的过渡中，沙发与电视向内斜放且彼此可见',
   }
 })
 
+test('竖屏沙发与电视沿中心连线正对，手机恢复近景大小', () => {
+  for (const aspect of [0.42, 0.56, 0.62, 0.72, 0.85, 1]) {
+    const { tv, sofa } = arrangement(aspect)
+    const axis = Math.atan2(sofa.x - tv.x, sofa.z - tv.z)
+    assert(Math.abs(tv.yaw - axis) < 1e-6)
+    assert(Math.abs(sofa.yaw - axis - Math.PI) < 1e-6)
+  }
+  const { portrait, tv, sofa } = arrangement(390 / 740)
+  const { zoom } = cameraView(portrait, true, 0, 0)
+  const width = portraitWidth / zoom
+  assert(Math.abs(sofa.scale / width - 0.88 / 6.455) < 1e-6)
+  assert(Math.abs(tv.scale / width - 0.839 / 6.455) < 1e-6)
+})
+
 test('手机默认视角降低，左右转动仍可看到电视两侧，桌面镜头保持原高度', () => {
   const { portrait, tv } = arrangement(390 / 740)
   const angle = (cameraView(portrait, true, 0, 0).pitch * 180) / Math.PI
@@ -167,20 +181,23 @@ test('手机默认视角降低，左右转动仍可看到电视两侧，桌面�
 
 test('游戏时从眼睛朝向电视中心，低于眼高的屏幕不会让角色仰头', () => {
   for (const aspect of [0.42, 0.56, 0.85, 1, 1.6]) {
-    const { sofa, tv } = arrangement(aspect)
+    const { sofa, tv, portrait } = arrangement(aspect)
     const center = new Vector3(0, 2.306, 0.129)
       .multiplyScalar(tv.scale)
       .applyEuler(new Euler(0, tv.yaw, 0))
       .add(new Vector3(tv.x, 0, tv.z))
     const head = new Vector3(sofa.x, (1.037 + 1.54) * sofa.scale, sofa.z)
     const target = center.sub(head).divideScalar(sofa.scale)
-    const { pitch, yaw } = screenGaze(target)
+    const { pitch, yaw, glance } = screenGaze(target, portrait)
     assert(pitch > 0 && pitch < 0.16)
-    assert(yaw > 0 && yaw < Math.PI / 2)
+    if (portrait === 1) {
+      assert.equal(glance, 0)
+      assert(Math.abs(yaw - sofa.yaw) < 1e-6)
+    }
 
     // Transform the target back into face space and check it against the pupils.
     const eye = new Vector3(0, eyeLine.y, eyeLine.z)
-    const ray = new Vector3(Math.sin(eyeLine.yaw), 0, Math.cos(eyeLine.yaw))
+    const ray = new Vector3(Math.sin(glance), 0, Math.cos(glance))
     const inFace = target.applyEuler(new Euler(-pitch, -yaw, 0, 'XYZ')).sub(eye)
     assert(inFace.dot(ray) > 0)
     assert(inFace.cross(ray).length() < 0.02)

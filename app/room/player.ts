@@ -123,7 +123,7 @@ export function player(parent: Parent) {
     yaw = 0,
     viewPitch = 0,
   ) => {
-    seated.position.set(-0.1 * portrait, 1.037, 0.29)
+    seated.position.set(0, 1.037, 0.29)
     tv.localToWorld(tvCenter.set(0, display.y, display.z))
     parent.worldToLocal(vec.copy(tvCenter)).sub(seated.position)
     const towards = Math.atan2(vec.x, vec.z)
@@ -133,8 +133,8 @@ export function player(parent: Parent) {
     const handheld = mobile || laptop
     const { gear, look, lift, reach: grab } = motion
     const arc = Math.sin(lift * pi)
-    const resting = towards - 0.36 - 0.045 * portrait
-    const play = handheld ? -0.129 + 0.15 * portrait : resting
+    const resting = towards - 0.36 - 0.15 * portrait
+    const play = handheld ? -0.129 - 0.74 * portrait : resting
     seated.rotation.y = mix(resting, play, lift) - 0.28 * look
     const { turn, shoulders, hips, step, joy, hop, wave, swing, dip } = hello
     const turnToViewer = yaw - parent.rotation.y - seated.rotation.y
@@ -168,7 +168,7 @@ export function player(parent: Parent) {
       0.032 * swing
     // The TV stays fixed in the room as the camera moves. Only a greeting
     // makes the player turn to the viewer.
-    const gaze = screenGaze(torso.worldToLocal(tvCenter).sub(head.position))
+    const gaze = screenGaze(torso.worldToLocal(tvCenter).sub(head.position), portrait)
     const devicePitch = (mobile ? 0.408 : 0.327) - torso.rotation.x
     const heldWeight = handheld ? lift : 0
     const facePitch = mix(gaze.pitch, devicePitch, heldWeight)
@@ -186,7 +186,7 @@ export function player(parent: Parent) {
       turn,
     )
     head.rotation.z += joy * 0.113 - 0.037 * swing
-    expression(joy)
+    expression(joy, gaze.glance)
     flourish(hello.time, portrait)
     cape.rotation.x = 0.049 * Math.sin(2.8 * t) - 0.138 * arc - 0.115 * hop - 0.104 * shoulders
     // Keep the tail on the armrest even when the body turns towards the pocket.
