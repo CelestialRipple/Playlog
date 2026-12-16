@@ -32,6 +32,7 @@ try {
     'app/language.tsx',
     'app/language.css',
     'lib/locale.ts',
+    'lib/area.ts',
     'lib/site-config.ts',
     'lib/registration.ts',
     'lib/i18n.ts',

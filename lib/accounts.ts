@@ -2,11 +2,12 @@ import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from 'node:
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Source, ConnectionInfo, Game } from './types.ts'
+import type { Area } from './area.ts'
 import { sources } from './types.ts'
 
 // Server and local collector only. Never pass an account to the client.
 export type Account = { id: string; secret: string; revision?: string; imported?: Game[] }
-type Overrides = Partial<Record<Source, Account | null>>
+type Overrides = Partial<Record<Source, Account | null>> & { weatherArea?: Area }
 const directory = join(process.cwd(), '.data')
 const file = join(directory, 'connections.enc')
 const keyFile = join(process.cwd(), '.playlog.key')
@@ -75,24 +76,40 @@ async function store(overrides: Overrides) {
 
 // Serialize read-modify-write operations across route handlers in this Node process.
 const shared = globalThis as typeof globalThis & { playlogWrites?: Promise<void> }
+function editOverrides(edit: (overrides: Overrides) => void | false) {
+  const next = (shared.playlogWrites ?? Promise.resolve()).then(async () => {
+    const overrides = await readOverrides()
+    if (edit(overrides) !== false) await store(overrides)
+  })
+  shared.playlogWrites = next.catch(() => undefined)
+  return next
+}
+
+export async function localArea() {
+  return (await readOverrides()).weatherArea
+}
+
+export function saveLocalArea(area: Area | null) {
+  return editOverrides((overrides) => {
+    if (area) overrides.weatherArea = area
+    else delete overrides.weatherArea
+  })
+}
+
 export function changeAccount(
   source: Source,
   account: Account | null | undefined,
   expectedToken?: string,
 ) {
-  const next = (shared.playlogWrites ?? Promise.resolve()).then(async () => {
-    const overrides = await readOverrides()
+  return editOverrides((overrides) => {
     if (
       expectedToken &&
       (overrides[source]?.secret !== expectedToken || overrides[source]?.revision !== account?.revision)
     )
-      return
+      return false
     if (account === undefined) delete overrides[source]
     else overrides[source] = account
-    await store(overrides)
   })
-  shared.playlogWrites = next.catch(() => undefined)
-  return next
 }
 
 export async function accounts() {

@@ -41,6 +41,8 @@ export async function documentResponse(
   const reply = await env.ASSETS.fetch(new Request(new URL(path, req.url), { method: req.method }))
   const headers = new Headers(reply.headers)
   headers.set('Cache-Control', 'private, no-store')
+  if (asset === '/account')
+    headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)')
   if (!opts.index) headers.set('X-Robots-Tag', 'noindex, nofollow')
   headers.set('Content-Language', lang === 'en' ? 'en-US' : 'zh-CN')
   headers.append('Vary', 'Cookie, Accept-Language')

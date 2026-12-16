@@ -9,6 +9,7 @@ const projects = [
   ['Animal Island UI', 'https://github.com/guokaigdg/animal-island-ui'],
   ['Three.js', 'https://threejs.org/'],
   ['豆瓣电影', 'https://movie.douban.com/'],
+  ['Open-Meteo', 'https://open-meteo.com/'],
   ['TMDB', 'https://www.themoviedb.org/'],
 ]
 const services = [

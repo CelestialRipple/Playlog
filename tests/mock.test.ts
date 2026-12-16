@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { library, options, devices, encode, hours, sizes } from '../dev/mock/fixtures.ts'
 import { roomState } from '../app/room/state.ts'
 import { daylight } from '../app/room/daylight.ts'
+import { roomLight, weatherTypes } from '../app/room/weather.ts'
 import { formatFor } from '../app/collection/spec.ts'
 import { platforms } from '../lib/types.ts'
 
@@ -33,6 +34,28 @@ test('Preview is bounded, deterministic and only uses local art', () => {
   )
 })
 
+test('Weather and local hour can be previewed independently, including on older preview cookies', () => {
+  const old = options('30.switch.playing.partial.sunset')
+  assert.equal(old.weather, 'clear')
+  assert.equal(options('30.switch.playing.partial.sunset.unknown').weather, 'clear')
+  assert.equal(roomLight(now, 12).sunlight, 1)
+  for (const weather of weatherTypes) {
+    const view = { ...old, weather }
+    assert.deepEqual(options(encode(view)), view)
+    const noon = roomLight(now, hours.noon, weather)
+    const night = roomLight(now, hours.night, weather)
+    assert.equal(noon.day, 1)
+    assert.equal(noon.night, false)
+    assert.ok(noon.daylight > 0 && noon.daylight <= 1)
+    assert.equal(night.daylight, 0)
+    assert.equal(night.sunlight, 0)
+    assert.equal(night.night, true)
+    assert.equal(roomLight(now, hours.sunset, weather).phase, daylight(now, hours.sunset).phase)
+  }
+  assert.equal(roomLight(now, 12, 'rain').sunlight, 0)
+  assert.ok(roomLight(now, 12, 'fog').range < roomLight(now, 12, 'rain').range)
+})
+
 test('All six device scenes and lighting overrides use the real room logic', () => {
   for (const device of devices) {
     const { feeds, app } = library({ ...options(), device }, now).activity
@@ -52,8 +75,9 @@ test('All six device scenes and lighting overrides use the real room logic', () 
     ['unknown', undefined],
   ] as const)
     assert.equal(
-      library({ ...options(), award: mode }, now).activity.feeds.find((f) => f.platform === 'steam')!
-        .history[0].progress?.unlocked,
+      library({ ...options(), award: mode }, now).activity.feeds.find(
+        (f) => f.platform === 'steam',
+      )!.history[0].progress?.unlocked,
       count,
     )
 })

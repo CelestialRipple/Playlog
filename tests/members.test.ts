@@ -125,8 +125,23 @@ test('Cloud accounts, one-time codes, per-user cache, grants and session revocat
     earnedTrophies: { bronze: 2 },
   })
   let rateLimited = true
+  let forecasts = 0
+  let duringWeather: (() => Promise<unknown>) | undefined
   t.mock.method(globalThis, 'fetch', async (input: URL, init: RequestInit) => {
     const url = new URL(input)
+    if (url.hostname === 'api.open-meteo.com') {
+      forecasts++
+      assert.equal(url.searchParams.get('latitude'), '51.5')
+      assert.equal(url.searchParams.get('longitude'), '-0.1')
+      assert.equal(init.credentials, 'omit')
+      assert.equal(init.headers, undefined)
+      await duringWeather?.()
+      return Response.json({
+        latitude: 51.5, timezone: 'Europe/London',
+        current: { weather_code: 63, is_day: 1 },
+        daily: { sunrise: [null], sunset: [null] },
+      })
+    }
     if (
       url.href === 'https://image.api.playstation.com/print?w=128&h=128' &&
       init.credentials === 'omit' &&
@@ -463,7 +478,34 @@ test('Cloud accounts, one-time codes, per-user cache, grants and session revocat
   const loginPage = await run('/account', root)
   assert.equal(loginPage.headers.get('x-robots-tag'), 'noindex, nofollow')
   assert.doesNotMatch(await loginPage.text(), /playlog-counter/)
+  assert.match(loginPage.headers.get('permissions-policy')!, /geolocation=\(self\)/)
+  const station = { action: 'weather', area: { lat10: 515, lon10: -1 } }
+  const weatherUrl = '/api/u/alice/weather'
+  await post(station, '', 401)
+  await post({ ...station, uid: 'owner' }, user, 403)
+  await post({ action: 'weather', area: { lat10: 515.5, lon10: -1 } }, user, 400)
+  await post(station, user)
+  assert.deepEqual(await get('/api/weather'), {})
+  assert.equal((await get('/api/account', user)).weatherEnabled, true)
+  assert.equal((await get('/api/account', root)).weatherEnabled, false)
+  const storedArea = sql.prepare("SELECT v FROM site WHERE k='weather:alice'").get()!.v
+  assert.doesNotMatch(String(storedArea), /lat10|lon10|":515/)
+  const rainy = { weather: 'rain', lightHour: 12 }
+  assert.deepEqual(await get(weatherUrl), rainy)
+  assert.deepEqual(await get(weatherUrl, root), rainy)
+  assert.equal(forecasts, 1)
+  assert.equal((await run(weatherUrl + '?lat=42')).status, 404)
   await post({ action: 'visibility', published: false }, user)
+  assert.equal((await run(weatherUrl)).status, 404)
+  assert.equal((await run(weatherUrl, root)).status, 404)
+  assert.deepEqual(await get(weatherUrl, user), rainy)
+  await post(station, user)
+  duringWeather = () => post({ action: 'weather', area: null }, user)
+  assert.deepEqual(await get(weatherUrl, user), {})
+  duringWeather = undefined
+  assert.equal(forecasts, 2)
+  assert.equal((await get('/api/account', user)).weatherEnabled, false)
+  assert.deepEqual(await get(weatherUrl, user), {})
   for (const path of ['/u/alice', '/u/alice/gamecard', '/gamecard'])
     assert.doesNotMatch(await (await run(path, user)).text(), /playlog-counter/)
   await post({ action: 'visibility', published: true }, user)

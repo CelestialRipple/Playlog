@@ -1,4 +1,5 @@
 export const messages: Readonly<Record<string, string>> = {
+  '定位无效，请重新定位。': 'Invalid location. Try locating again.',
   获取注册码: 'Get a code',
   '获取注册码链接（可选）': 'Invite code link (optional)',
   '将公开显示在注册码输入框右侧。填写 HTTPS 网址，留空隐藏。':

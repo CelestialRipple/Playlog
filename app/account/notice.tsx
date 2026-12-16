@@ -30,6 +30,13 @@ export function NoticeContent() {
     ],
     [
       Cloud,
+      tr.en ? 'Optional location' : '可选定位',
+      tr.en
+        ? 'If enabled, Playlog stores encrypted coordinates rounded to 0.1° and sends them to Open-Meteo. Public weather and daylight may suggest your region. You can remove this location at any time.'
+        : '启用后，Playlog 加密保存取到小数点后一位的经纬度，并发送给 Open-Meteo。公开的天气和光照可能提示你所在的区域。你可以随时清除位置。',
+    ],
+    [
+      Cloud,
       tr('导入与快捷指令'),
       tr(
         '本地导入会上传你确认的记录。启用快捷指令后，服务器会保留每台设备最近的上报时间和两台设备中最新的应用名，最长 6 小时。这些信息可能公开显示，请避开敏感应用。',

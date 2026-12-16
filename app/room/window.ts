@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { painted, type Parent } from './model'
-import type { daylight } from './daylight'
+import type { RoomLight } from './weather'
 
 // One batch of small, softly focused flecks in the sunlight.
 export function sunDust(scene: Parent) {
@@ -53,14 +53,20 @@ export function windowLight(scene: Parent) {
   const reflected = new T.DirectionalLight('#fff2e3')
   reflected.position.set(-2, 5, 6)
   scene.add(sun, sky, reflected)
-  return (light: ReturnType<typeof daylight>) => {
+  return (light: RoomLight) => {
     const { day, height, blue, phase } = light
     sun.position.set(-9 + phase * 12, 3.4 + height * 6.9, -9)
     sun.color.set('#ff9b55').lerp(new T.Color('#fff3dc'), blue)
-    sun.intensity = day * (1.14 + 0.12 * height)
-    reflected.intensity = day * (0.46 + 0.12 * blue)
+    const cover = day - light.sunlight
+    // Diffuse window fill still models the furniture when the sun is hidden.
+    sun.color.lerp(new T.Color('#cae4ff'), cover)
+    sun.intensity = light.sunlight * (1.14 + 0.12 * height) + 0.31 * cover
+    reflected.intensity = light.daylight * (0.46 + 0.12 * blue)
     sky.color.set('#a0b4ff').lerp(new T.Color('#e2f1ff'), day)
     sky.groundColor.set('#6a609e').lerp(new T.Color('#e7d9d9'), day)
-    sky.intensity = 0.67 + day * (0.76 + 0.5 * blue)
+    sky.intensity = 0.67 + light.daylight * (0.76 + 0.5 * blue)
+    sky.color.lerp(new T.Color('#b0cdff'), cover)
+    sky.groundColor.lerp(new T.Color('#bbb6d6'), cover * 0.54)
+    sun.shadow.intensity = 0.83 - cover * 0.45
   }
 }

@@ -4,6 +4,7 @@ import { type Settings, settings, publicPolicy } from './policy.ts'
 import { privateReply, one, many, type Member } from '../secure.ts'
 import { profile } from '../gamecard.ts'
 import { shortcutKeys, deviceStatus } from '../shortcuts.ts'
+import { hasWeather } from '../weather.ts'
 import { readAvatar } from '../avatar.ts'
 import { analyticsSetting } from '../web-analytics.ts'
 
@@ -71,10 +72,11 @@ export async function accountInfo(
     false,
     async () => {
       const connections = await connectionInfo()
-      const [card, keys, avatar] = await Promise.all([
+      const [card, keys, avatar, weatherEnabled] = await Promise.all([
         profile(),
         shortcutKeys(env, user.id),
         readAvatar(env, user.id),
+        hasWeather(env, user.id),
       ])
 
       const admin = user.role === 'admin' ? await adminInfo(env, req, s) : undefined
@@ -82,6 +84,7 @@ export async function accountInfo(
         ...common,
         user: { ...user, hasPassword: !!flags?.hasPassword, recovered: !!flags?.recovered },
         connections,
+        weatherEnabled,
         devices: deviceStatus(keys),
         avatar: avatar && 'data:' + avatar.type + ';base64,' + avatar.base64,
         card,

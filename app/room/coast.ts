@@ -1,5 +1,6 @@
 import * as T from 'three'
-import type { daylight } from './daylight'
+import type { RoomLight } from './weather'
+import { precipitation } from './precipitation'
 import { coastalView, coastDepth, seaLens, setSeaView, windowDepth } from './arrangement'
 import { batch, disposeScene, pivot } from './model'
 import { cape, cloud, gull, island, palm, sailboat } from './island'
@@ -16,6 +17,8 @@ export function coast() {
   const reflection = new T.WebGLRenderTarget(480, 112)
   const extent = new T.Vector2(0, 2.32)
   const sea = seaside(scene, reflection.texture, extent)
+  const fall = precipitation(scene)
+  const frost = { value: 0 }
   const haze = new T.Fog('#c8f7ee', 4, 78)
   scene.fog = haze
   const fill = new T.HemisphereLight()
@@ -90,11 +93,19 @@ export function coast() {
     if (!(mat instanceof T.MeshLambertMaterial) || bent.has(mat)) return
     bent.add(mat)
     mat.onBeforeCompile = (shader) => {
+      shader.uniforms.frost = frost
       shader.vertexShader =
         rollOcean +
+        'uniform float frost;\n' +
         shader.vertexShader.replace(
           '#include <project_vertex>',
           `#include <project_vertex>
+        // A soft cap on upward-facing leaves and the grassy shore.
+        #ifdef USE_COLOR
+          float greenery = smoothstep(.01,.09,vColor.g-vColor.r);
+          float cap = smoothstep(.08,.55,normal.y);
+          vColor.rgb = mix(vColor.rgb,vec3(1.18,1.24,1.36),greenery*cap*frost);
+        #endif
         if (cameraPosition.y > 0.) {
           vec3 here = (modelMatrix * vec4(transformed, 1.)).xyz;
           gl_Position.y -= projectionMatrix[1][1] * seaDrop(here);
@@ -107,14 +118,14 @@ export function coast() {
   }
   const size = new T.Vector2()
   const sill = new T.Vector3()
-  let previous: ReturnType<typeof daylight> | undefined
+  let previous: RoomLight | undefined
   function draw(
     renderer: T.WebGLRenderer,
     room: T.OrthographicCamera,
     p: number,
     yaw: number,
     pitch: number,
-    light: ReturnType<typeof daylight>,
+    light: RoomLight,
     time: number,
     hdr: boolean,
   ) {
@@ -122,31 +133,47 @@ export function coast() {
       height = (room.top - room.bottom) / room.zoom
     const view = coastalView(p, yaw, pitch)
     setSeaView(eye, width, height, view)
-    sea(light, p, time, hdr)
+    sea.update(light, p, time, hdr)
+    fall(time, light)
     if (previous !== light) {
       const { phase, height: altitude, blue, day } = light
       const palette = (night: string, dusk: string, noon: string) =>
         new T.Color(night).lerp(new T.Color(dusk).lerp(new T.Color(noon), blue), day)
       sun.position.set(-6 + phase * 12, 4 + altitude * 5, 4)
-      sun.intensity = day * (1.39 + altitude * 0.24)
+      sun.intensity = light.sunlight * (1.39 + altitude * 0.24)
       sun.color.copy(palette('#8886ef', '#ff9853', '#fff0c3'))
       fill.color.copy(palette('#829afc', '#fba7aa', '#fffcec'))
       fill.groundColor.copy(palette('#544888', '#bd7898', '#b8dada'))
-      fill.intensity = 0.229 + day * (1.36 + 0.66 * blue)
+      fill.intensity = 0.229 + light.daylight * (1.36 + 0.66 * blue)
+      const cover = day - light.sunlight
+      fill.color.lerp(new T.Color('#ccddff'), cover)
+      frost.value = light.weather === 'snow' ? 1 : 0
       // Keep a little daylight haze on the distant coast to soften its silhouette.
-      haze.near = 4 + 6 * day
-      haze.far = 78 - 14 * day
-      haze.color.copy(palette('#273461', '#ffc8a7', '#cbf5ff'))
+      haze.near = (4 + 6 * day) * light.range
+      haze.far = (78 - 14 * day) * light.range
+      haze.color.copy(
+        light.weather === 'clear' ? palette('#273461', '#ffc8a7', '#cbf5ff') : sea.horizon,
+      )
+      if (light.weather !== 'clear' && light.weather !== 'fog')
+        haze.color.lerp(sea.zenith, light.weather === 'rain' ? 0.37 : 0.22)
+      const stretch = light.weather === 'clear' ? 1 : light.weather === 'cloudy' ? 1.48 : 1.83
+      for (const layer of clouds) {
+        layer.root.visible = light.weather !== 'fog'
+        layer.root.scale.x = layer.root.scale.z * stretch
+      }
       previous = light
     }
     for (const layer of [near, wood]) layer.position(p)
-    leaves.rotation.z = 0.022 * Math.sin(time * 1.51)
-    leaves.rotation.y = 0.04 * Math.sin(time * 0.91)
+    const gust = light.wind + (light.wind - 1) * 0.43 * Math.sin(0.71 * time)
+    leaves.rotation.z = 0.022 * gust * Math.sin(time * 1.51)
+    leaves.rotation.y = 0.04 * gust * Math.sin(time * 0.91)
     boat.position(p, 0.289 * Math.sin(time * 0.121))
-    hull.rotation.z = 0.053 * Math.sin(time * 2.16)
-    hull.position.y = 0.024 + 0.021 * Math.sin(time * 2.24)
-    clouds.forEach((layer, i) => layer.position(p, 0.52 * Math.sin(time * 0.037 + i * 3)))
-    for (const fly of birds) fly(p, time, light.day)
+    hull.rotation.z = 0.053 * Math.sqrt(gust) * Math.sin(time * 2.16)
+    hull.position.y = 0.024 + 0.021 * gust * Math.sin(time * 2.24)
+    clouds.forEach((layer, i) => {
+      layer.position(p, 0.52 * Math.sin(time * 0.037 * light.wind + i * 3))
+    })
+    for (const fly of birds) fly(p, time, light.sunlight)
     extent.x = width
     setSeaView(mirror, width, extent.y, view, true)
     renderer.setRenderTarget(reflection)

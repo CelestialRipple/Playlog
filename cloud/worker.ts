@@ -7,6 +7,7 @@ import { viewer } from './account/session.ts'
 import { importRequest } from './imports.ts'
 import { documentResponse } from './web-analytics.ts'
 import { owner, member, privateReply, Problem, db, digest } from './secure.ts'
+import { roomWeather } from './weather.ts'
 import { avatarResponse } from './avatar.ts'
 import { shortcutKeys } from './shortcuts.ts'
 import { profile, publicCard } from './gamecard.ts'
@@ -220,7 +221,7 @@ const worker = {
       const event = path.match(/^\/v1\/events\/([a-z][a-z0-9_-]{2,29})$/)
       if (event) return await shortcut(req, env, event[1])
       const match = path.match(
-        /^\/api\/u\/([a-z][a-z0-9_-]{2,29})\/(status(?:\/games|\/other)?|opening|activity|gamecard|achievements|cover|pile|avatar)$/,
+        /^\/api\/u\/([a-z][a-z0-9_-]{2,29})\/(status(?:\/games|\/other)?|opening|activity|gamecard|achievements|cover|pile|weather|avatar)$/,
       )
       const embed = path.match(/^\/embed\/([a-z][a-z0-9_-]{2,29})$/)
       if (match) url.pathname = '/api/' + match[2]
@@ -257,7 +258,7 @@ const worker = {
         embed ||
         match ||
         publicApi ||
-        /^\/api\/(opening|activity|gamecard|achievements|cover|pile)$/.test(url.pathname)
+        /^\/api\/(opening|activity|gamecard|achievements|cover|pile|weather)$/.test(url.pathname)
       ) {
         const uid = match?.[1] || embed?.[1] || owner
         const user = await member(env, uid)
@@ -269,6 +270,11 @@ const worker = {
           (!user.published || url.pathname === '/api/activity') &&
           (await viewer(env, req))?.id === uid
         if (!user.published && !self) return empty(404)
+        if (url.pathname === '/api/weather') {
+          if (url.search) return empty(404)
+          if (req.method === 'HEAD') return empty(204)
+          return privateReply(await roomWeather(env,uid))
+        }
         if (url.pathname === '/api/avatar')
           return await avatarResponse(env, uid, req.method === 'HEAD')
         const scoped = { CURRENT: env.CURRENT, appOwner: uid }

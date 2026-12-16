@@ -1,6 +1,18 @@
 'use client'
 import { useState, useMemo, useEffect } from 'react'
-import { SlidersHorizontal, RotateCcw } from 'lucide-react'
+import {
+  SlidersHorizontal,
+  RotateCcw,
+  Sun,
+  Cloudy,
+  CloudRain,
+  Snowflake,
+  CloudFog,
+  Sunrise,
+  Clock,
+  Moon,
+} from 'lucide-react'
+import { weatherTypes } from '../../../app/room/weather'
 import { DashboardView } from '../../../app/dashboard'
 import { useT } from '../../../app/language'
 import {
@@ -17,6 +29,63 @@ import {
   type Options,
 } from '../fixtures'
 import './workshop.css'
+
+const skies = {
+  clear: [Sun, '晴天', 'Sunny'],
+  cloudy: [Cloudy, '多云', 'Cloudy'],
+  rain: [CloudRain, '下雨', 'Rain'],
+  snow: [Snowflake, '下雪', 'Snow'],
+  fog: [CloudFog, '海雾', 'Sea fog'],
+} as const
+
+function SkyPicker({
+  view,
+  periods,
+  onChange,
+}: {
+  view: Options
+  periods: string[]
+  onChange: (next: Options) => void
+}) {
+  const { en } = useT()
+  const TimeIcon = { auto: Clock, noon: Sun, sunset: Sunrise, night: Moon }[view.light]
+
+  return (
+    <div className="lounge-controls mock-sky" role="group" aria-label={en ? 'Weather' : '天气'}>
+      {weatherTypes.map((sky) => {
+        const [Icon, zh, label] = skies[sky]
+        const title = en ? label : zh
+        return (
+          <button
+            key={sky}
+            aria-pressed={view.weather === sky}
+            aria-label={title}
+            title={title}
+            onClick={() => onChange({ ...view, weather: sky })}
+          >
+            <Icon />
+            {view.weather === sky && <span>{title}</span>}
+          </button>
+        )
+      })}
+      <label title={en ? 'Time of day' : '选择时段'}>
+        <TimeIcon />
+        <span>{periods[lighting.indexOf(view.light)]}</span>
+        <select
+          aria-label={en ? 'Time of day' : '选择时段'}
+          value={view.light}
+          onChange={(e) => onChange({ ...view, light: e.currentTarget.value as Options['light'] })}
+        >
+          {lighting.map((period, i) => (
+            <option key={period} value={period}>
+              {periods[i]}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+  )
+}
 
 export default function Workshop({ initial, now }: { initial: Options; now: number }) {
   const { en } = useT()
@@ -43,6 +112,9 @@ export default function Workshop({ initial, now }: { initial: Options; now: numb
     setTime(Date.now())
   }
   const app = view.device === 'Mac' || view.device === 'iPhone'
+  const periods = en
+    ? ['Site time', 'Noon', 'Sunset', 'Night']
+    : ['跟随时间', '白天', '黄昏', '夜晚']
   const controls = [
     [
       'device',
@@ -58,12 +130,7 @@ export default function Workshop({ initial, now }: { initial: Options; now: numb
         ? ['Playing', 'Online', 'Away', 'Offline', 'Sync error']
         : ['游戏中', '在线', '离开', '离线', '同步失败'],
     ],
-    [
-      'light',
-      en ? 'Light' : '光照',
-      lighting,
-      en ? ['Site time', 'Noon', 'Sunset', 'Night'] : ['跟随时间', '白天', '黄昏', '夜晚'],
-    ],
+    ['light', en ? 'Light' : '光照', lighting, periods],
     ['size', en ? 'Games' : '游戏数量', sizes, sizes.map(String)],
     [
       'award',
@@ -79,6 +146,8 @@ export default function Workshop({ initial, now }: { initial: Options; now: numb
         canEdit={false}
         music={music}
         lightHour={hours[view.light]}
+        weather={view.weather}
+        roomTools={<SkyPicker view={view} periods={periods} onChange={change} />}
         activity={{
           data: activity,
           busy: false,

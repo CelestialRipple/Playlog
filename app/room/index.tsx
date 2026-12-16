@@ -2,7 +2,7 @@
 
 import { useT } from '../language'
 import { Loading } from 'animal-island-ui'
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ChevronDown, Clapperboard, Pause, Play, Radio } from 'lucide-react'
 import {
   appLifetime,
@@ -18,6 +18,8 @@ import { modes, roomState, type Mode } from './state'
 import { daylight, roomPoster } from './daylight'
 import { TiltControl } from './tilt-control'
 import dynamic from 'next/dynamic'
+import { useWeather } from './use-weather'
+import type { Weather } from './weather'
 import type { mountRoom } from './scene'
 import { StatusIsland } from './status-island'
 import { Trailer } from './trailer'
@@ -90,7 +92,9 @@ function poster(canvas: HTMLCanvasElement, screen: HTMLElement) {
 }
 
 export default function Lounge({
-  lightHour,
+  lightHour: previewHour,
+  weather: previewWeather,
+  roomTools,
   feeds,
   app,
   appTimes,
@@ -99,6 +103,8 @@ export default function Lounge({
   open,
 }: {
   lightHour?: number
+  weather?: Weather
+  roomTools?: ReactNode
   feeds: Feed[]
   app?: AppEvent
   appTimes?: AppTimes
@@ -108,6 +114,9 @@ export default function Lounge({
 }) {
   const tr = useT()
 
+  const sky = useWeather(previewWeather !== undefined || previewHour !== undefined)
+  const lightHour = previewHour ?? sky.lightHour
+  const weather = previewWeather ?? sky.weather
   const [preview, setPreview] = useState<Mode>()
   const [now, setNow] = useState(() => Date.now())
   // Device rows keep counting down even while the main app name is hidden.
@@ -209,8 +218,8 @@ export default function Lounge({
     }
   }, [])
   useEffect(() => {
-    room.current?.update(state.mode, paused, lightHour)
-  }, [state.mode, paused, ready, lightHour])
+    room.current?.update(state.mode, paused, lightHour, weather)
+  }, [state.mode, paused, ready, lightHour, weather])
 
   const posterMode = staticRoom ? state.mode : null
   const background = (tall: boolean) => {
@@ -282,6 +291,7 @@ export default function Lounge({
         )}
       </div>
       <div className="lounge-bar">
+        {roomTools}
         <div className="lounge-controls">
           <label title={tr('切换场景预览')}>
             {preview ? <Clapperboard /> : <Radio />}

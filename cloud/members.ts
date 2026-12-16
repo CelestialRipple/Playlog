@@ -4,6 +4,7 @@ import { settings } from './account/policy.ts'
 import { privateReply, readInput, Problem, db, field, limit } from './secure.ts'
 import { accountInfo } from './account/details.ts'
 import { manageShortcut } from './shortcuts.ts'
+import { saveWeather } from './weather.ts'
 import { saveAvatar } from './avatar.ts'
 import { issuePicture } from './captcha.ts'
 import { authenticate } from './account/auth.ts'
@@ -56,6 +57,10 @@ export async function accountRequest(
     return privateReply({ ok: true })
   }
   if (action === 'shortcut') return manageShortcut(env, user.id, body)
+  if (action === 'weather') {
+    await saveWeather(env, user.id, body.area)
+    return privateReply({ ok: true })
+  }
   if (action === 'avatar') {
     await saveAvatar(env, user.id, body.image)
     return privateReply({ ok: true })

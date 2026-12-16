@@ -5,7 +5,8 @@ import { tiltReader } from './tilt'
 import { screenLight } from './lighting'
 import { arrangement, cameraView, equipment } from './arrangement'
 import { coast } from './coast'
-import { daylight } from './daylight'
+import { roomLight, type Weather } from './weather'
+import { glassDrops } from './precipitation'
 import { solarLight } from './solar'
 import { sunDust, windowLight } from './window'
 import { readingNook } from './nook'
@@ -60,7 +61,9 @@ export function mountRoom(
   renderer.autoClear = false
   let minute = -1
   let lightHour: number | undefined
-  let light = daylight(Date.now())
+  let weather: Weather = 'clear'
+  let light = roomLight(Date.now())
+  const drops = glassDrops(scene)
   const windows = bayWindow(scene)
   const rug = interior(scene)
   const nook = readingNook(scene)
@@ -184,13 +187,14 @@ export function mountRoom(
     const now = Date.now()
     if (minute !== Math.floor(now / 60000)) {
       minute = Math.floor(now / 60000)
-      light = daylight(now, lightHour)
+      light = roomLight(now, lightHour, weather)
       lightRoom(light)
     }
     windows.flutter(elapsed)
     nook.tick(elapsed)
-    dust(elapsed, light.day)
-    const night = 1 - light.day
+    drops(elapsed, light)
+    dust(elapsed, light.sunlight)
+    const night = 1 - light.daylight
     illuminate.update(elapsed, delta, mode, motion.lift, night, hello.turn)
     if (!tuned && mode && progress >= 0.62) {
       tuned = true
@@ -208,7 +212,16 @@ export function mountRoom(
     renderer.setClearAlpha(1)
     renderer.clear()
     renderer.setClearAlpha(0)
-    outside.draw(renderer, camera, p, yaw, pitch, light, elapsed, solar.active(light.day))
+    outside.draw(
+      renderer,
+      camera,
+      p,
+      yaw,
+      pitch,
+      light,
+      elapsed,
+      solar.active(light.weather === 'clear' ? light.day : 0),
+    )
     renderer.clearDepth()
     renderer.render(scene, camera)
     projectTV(camera, set.tv, screen, w, h)
@@ -288,8 +301,9 @@ export function mountRoom(
       y = position.y
       return true
     },
-    update(next: Mode | null, stop: boolean, hour?: number) {
-      if (hour !== lightHour) {
+    update(next: Mode | null, stop: boolean, hour?: number, sky: Weather = 'clear') {
+      if (hour !== lightHour || sky !== weather) {
+        weather = sky
         lightHour = hour
         minute = -1
       }

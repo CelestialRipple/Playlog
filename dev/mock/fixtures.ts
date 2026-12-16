@@ -7,6 +7,7 @@ import {
   type Progress,
   type MusicLibrary,
 } from '../../lib/types.ts'
+import { weatherTypes } from '../../app/room/weather.ts'
 
 export const sizes = [0, 30, 150, 1000, 3000] as const
 export const devices = ['psn', 'switch', 'steam', 'xbox', 'iPhone', 'Mac'] as const
@@ -23,18 +24,19 @@ function pick<T extends string | number>(
   return choices.find((v) => String(v) === raw) ?? fallback
 }
 export function options(raw = '') {
-  const [size, device, state, award, light] = raw.split('.')
+  const [size, device, state, award, light, weather] = raw.split('.')
   return {
     size: pick(sizes, size, 150),
     device: pick(devices, device, 'psn'),
     state: pick(states, state, 'playing'),
     award: pick(awards, award, 'mixed'),
     light: pick(lighting, light, 'auto'),
+    weather: pick(weatherTypes, weather, 'clear'),
   }
 }
 export type Options = ReturnType<typeof options>
-export const encode = ({ size, device, state, award, light }: Options) =>
-  [size, device, state, award, light].join('.')
+export const encode = ({ size, device, state, award, light, weather }: Options) =>
+  [size, device, state, award, light, weather].join('.')
 const names = [
   'Orchard Express',
   'Moonlit Pier',

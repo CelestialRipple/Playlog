@@ -19,6 +19,7 @@ import {
   AlertCircle,
 } from 'lucide-react'
 import { SiDouban } from 'react-icons/si'
+import { WeatherLocation } from '../account/weather'
 import NintendoLogin from './nintendo-login'
 import { PlatformIcon } from '../ui'
 import { optionalAccountId, sources, type ConnectionInfo, type Source } from '../../lib/types'
@@ -387,9 +388,16 @@ function ConnectionForm({
   )
 }
 
-export default function Panel({ initial }: { initial: ConnectionInfo[] }) {
+export default function Panel({
+  initial,
+  weatherEnabled,
+}: {
+  initial: ConnectionInfo[]
+  weatherEnabled: boolean
+}) {
   const tr = useT()
 
+  const [weather, setWeather] = useState(weatherEnabled)
   const [connections, setConnections] = useState(initial)
   const selected = useSyncExternalStore(subscribe, activeSource, () => sources[0])
   const info = connections.find((c) => c.source === selected)!
@@ -450,6 +458,25 @@ export default function Panel({ initial }: { initial: ConnectionInfo[] }) {
             </p>
           </div>
         </div>
+        <section id="weather">
+          <h2>{tr.en ? 'Weather and time' : '天气与时间'}</h2>
+          <WeatherLocation
+            enabled={weather}
+            save={async (area) => {
+              const response = await fetch('/api/weather', {
+                method: 'POST',
+                redirect: 'error',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'X-Playlog-Settings': '1',
+                },
+                body: JSON.stringify({ area }),
+              })
+              if (response.ok) setWeather(!!area)
+              return response.ok
+            }}
+          />
+        </section>
       </main>
     </>
   )

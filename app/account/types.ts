@@ -22,6 +22,7 @@ export type Device = 'iPhone' | 'Mac'
 
 export type AccountInfo = {
   avatar?: string
+  weatherEnabled?: boolean
   devices: Record<Device, 'off' | 'shared' | 'personal'>
   method: 'email' | 'password' | 'both'
   open: boolean

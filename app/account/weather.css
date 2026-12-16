@@ -1,0 +1,49 @@
+.weather-location {
+  line-height: 1.65;
+  color: #65492e;
+  font-size: 15px;
+}
+.weather-location p {
+  margin: 8px 0;
+  color: #77634c;
+}
+.weather-location > div {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+.weather-location > div button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 24px;
+  background: #177e6f;
+  color: #fffcef;
+  box-shadow: 0 4px #10594e;
+  font-weight: 800;
+  padding: 10px 17px;
+  border: 0;
+  font-size: 14px;
+}
+.weather-location > div button + button {
+  background: #f5ead4;
+  color: #80452f;
+  box-shadow: 0 4px #e3d3b9;
+}
+.weather-location button:disabled {
+  opacity: 0.7;
+}
+.weather-location small:not(:empty) {
+  display: block;
+  margin-top: 15px;
+  font-weight: 700;
+}
+.settings .weather-location {
+  padding: 21px;
+  background: #fffbed;
+  border: 2px solid #eddfc6;
+  border-radius: 23px;
+  margin: 22px 0;
+}

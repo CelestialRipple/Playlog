@@ -6,6 +6,7 @@ import { useT } from './language'
 import { browserText } from '../lib/i18n'
 import { apiPath } from './space'
 import { Button, Card, Input, NoData, Tabs } from 'animal-island-ui'
+import type { Weather } from './room/weather'
 import Lounge from './room'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
@@ -278,9 +279,13 @@ export function DashboardView({
   music,
   activity,
   lightHour,
+  weather,
+  roomTools,
 }: Omit<DashboardProps, 'initial'> & {
   activity: ReturnType<typeof useActivity>
   lightHour?: number
+  weather?: Weather
+  roomTools?: ReactNode
 }) {
   const tr = useT()
   const { data, busy, initializing, refresh, read, failed } = activity
@@ -347,6 +352,8 @@ export function DashboardView({
         {home && (
           <Lounge
             lightHour={lightHour}
+            weather={weather}
+            roomTools={roomTools}
             feeds={feeds}
             loading={initializing}
             app={failed ? undefined : data.app}

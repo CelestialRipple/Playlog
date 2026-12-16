@@ -6,7 +6,8 @@ import { Section } from './fields'
 import { SiDouban } from 'react-icons/si'
 import { PlatformIcon } from '../ui'
 import { providers } from './platforms'
-import { Music2, Laptop, Smartphone } from 'lucide-react'
+import { WeatherLocation } from './weather'
+import { Music2, Laptop, Smartphone, CloudSun } from 'lucide-react'
 import { deviceLabel, DevicePanel } from './devices'
 import LocalImport from '../local-import'
 import { ProviderPanel } from './provider'
@@ -14,9 +15,10 @@ import { ProviderPanel } from './provider'
 export function Connections({ info, send }: { info: AccountInfo; send: Send }) {
   const tr = useT()
 
-  const [source, setSource] = useState<Source | Device | 'music'>('steam')
+  const weatherLabel = tr.en ? 'Weather and time' : '天气与时间'
+  const [source, setSource] = useState<Source | Device | 'music' | 'weather'>('steam')
   const panels = useRef<HTMLDivElement>(null)
-  function select(next: Source | Device | 'music') {
+  function select(next: typeof source) {
     setSource(next)
     if (window.matchMedia('(max-width: 760px)').matches) {
       requestAnimationFrame(() =>
@@ -57,9 +59,22 @@ export function Connections({ info, send }: { info: AccountInfo; send: Send }) {
               <small>{tr(deviceLabel[info.devices[device]])}</small>
             </button>
           ))}
+          <button onClick={() => select('weather')} aria-pressed={source === 'weather'}>
+            <CloudSun />
+            <strong>{weatherLabel}</strong>
+            <small>{info.weatherEnabled ? tr('已连接') : tr('未连接')}</small>
+          </button>
         </div>
       </Section>
-      {source === 'music' ? (
+      {source === 'weather' ? (
+        <Section title={weatherLabel}>
+          <WeatherLocation
+            key={info.user!.id}
+            enabled={!!info.weatherEnabled}
+            save={async (area) => !!(await send({ action: 'weather', area }))?.ok}
+          />
+        </Section>
+      ) : source === 'music' ? (
         <Section title="Apple Music">
           <LocalImport source={source} uid={info.user!.id} published={!!info.user!.published} />
         </Section>
