@@ -914,6 +914,8 @@ export const messages: Readonly<Record<string, string>> = {
   '搜索 ': 'Search ',
   ' 款游戏': ' games',
   筛选平台: 'Filter by platform',
+  游玩年份: 'Year played',
+  '没有匹配的游戏，试试其他年份、平台或名称。': 'No matches. Try another year, platform or name.',
   '找不到这款游戏，试试其他名称或平台。': 'No matches. Try another name or platform.',
   '加载更多 · 还有': 'Load more · Remaining: ',
   薄荷海岸: 'Mint coast',

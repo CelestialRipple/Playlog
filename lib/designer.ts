@@ -1,3 +1,4 @@
+import { indexGames } from './analysis.ts'
 import { featured, type CardProfile } from './gamecard.ts'
 import { distinctTitles, displayTitle, recentGames, type Feed, type Game } from './types.ts'
 
@@ -26,6 +27,12 @@ export function printSource(game: Pick<Game, 'cover' | 'banner'>) {
 
 export function designerData(uid: string, signedIn: boolean, profile: CardProfile, feeds: Feed[]) {
   const entries = recentGames(feeds).filter((g) => !g.software)
+  // Keep every original ID for saved drafts. Annual picks use the same
+  // merged Switch titles and dated play records as the year in review.
+  const years = new Map<string, string[]>()
+  for (const { game, played, dates } of indexGames(entries).records) {
+    if (played && dates.length) years.set(game.id, [...new Set(dates.map((d) => d.slice(0, 4)))])
+  }
   const selected = distinctTitles([
     ...featured(profile, entries),
     ...entries.filter((g) => !g.unplayed),
@@ -38,16 +45,17 @@ export function designerData(uid: string, signedIn: boolean, profile: CardProfil
     bio: profile.bio,
     ids: profile.ids,
     picks: selected.map((g) => g.id),
-    games: entries.map(libraryGame),
+    games: entries.map((g) => libraryGame(g, years.get(g.id))),
   }
 }
-export function libraryGame(g: Game) {
+export function libraryGame(g: Game, years?: string[]) {
   const url = printSource(g)
   const title = displayTitle(g)
   return {
     id: g.id,
     platform: g.platform,
     title,
+    years,
     device: g.device,
     alias: [g.name, g.originalName].filter((n) => n && n !== title).join(' '),
     cover: url?.href,

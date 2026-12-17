@@ -1,4 +1,5 @@
 import { designerData, printCover } from '../lib/designer.ts'
+import { analyze, indexGames } from '../lib/analysis.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { completed, featured, parseCard, initialProfile, buildCard } from '../lib/gamecard.ts'
@@ -119,6 +120,53 @@ test('名片与排行共用可搜索的游戏列表，包含未玩游戏，排�
   assert.equal(result.games[0].alias, 'NieR:Automata')
   assert.ok(!JSON.stringify(result).includes('private'))
 })
+test('名片和排行按年度总结筛选，跨年只计有记录的年份，保留原有草稿 ID', () => {
+  const steam: Game[] = [
+    { ...game(1), firstDate: '2022-09-01', date: '2026-01-01' },
+    { ...game(2), firstDate: '2026-02-01', date: '2026-03-12' },
+    { ...game(3), date: '2026-01-01', unplayed: true },
+    { ...game(4), date: undefined },
+    { ...game(5), date: 'invalid' },
+    { ...game(250820), date: '2026-05-01' },
+  ]
+  const original: Game = {
+    ...game(6),
+    id: 'switch-hac',
+    platform: 'switch',
+    date: '2023-02-01',
+    facts: { 'Title ID': 'ac01', '2025-12-01': '35 分钟', '2024-10-01': '0 分钟' },
+  }
+  const newer: Game = {
+    ...original,
+    id: 'switch-bee',
+    minutes: 90,
+    date: '2026-05-01',
+    facts: { 'Title ID': 'AC01', '2026-05-02': '15 分钟' },
+  }
+  const feeds: Feed[] = [steam, [original, newer]].map((history) => ({
+    history,
+    platform: history[0].platform,
+    configured: true,
+    stale: false,
+    failed: false,
+    presence: { state: 'offline' },
+  }))
+  const { games } = designerData('alice', true, initialProfile, feeds)
+  const ids = (year: string) => games.filter((g) => g.years?.includes(year)).map((g) => g.id).sort()
+  assert.deepEqual(ids('2026'), ['steam-1', 'steam-2', 'switch-bee'])
+  assert.deepEqual(ids('2025'), ['switch-bee'])
+  assert.deepEqual(ids('2024'), [])
+  assert.deepEqual(ids('2022'), ['steam-1'])
+  assert.deepEqual(games.find((g) => g.id === 'steam-2')?.years, ['2026'])
+  assert.ok(games.some((g) => g.id === original.id))
+  assert.ok(games.some((g) => g.id === 'steam-3'))
+  assert.ok(!JSON.stringify(games).includes('2025-12-01'))
+  const { records, years } = indexGames([...steam, original, newer])
+  for (const year of years) {
+    assert.deepEqual(ids(year), analyze(records, year).played.map((p) => p.game.id).sort())
+  }
+})
+
 test('导出仅代取本库指定图片域名，不跟随重定向且限制返回类型', async (t) => {
   const src = 'https://image.api.playstation.com/cover.jpg'
   const feeds: Feed[] = [

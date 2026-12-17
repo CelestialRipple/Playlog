@@ -467,6 +467,48 @@
   background: #228570;
   color: white;
 }
+.library-year {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  color: #765738;
+  font-size: 14px;
+  font-weight: 800;
+}
+.library-year > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.library-year > span svg {
+  color: #228570;
+}
+.library-year > div {
+  min-width: 0;
+}
+.library-year [role='combobox'] {
+  font-size: 14px;
+  font-weight: 800;
+  color: #196f63;
+  border-color: #e8ddc5;
+  background: #fffdf5;
+}
+.library-year [role='listbox'] {
+  min-width: 100%;
+  max-height: min(290px, 40svh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+@media (max-width: 405px) {
+  .library-year {
+    gap: 8px;
+  }
+  .library-year > span svg {
+    display: none;
+  }
+}
 .library-results {
   max-height: 330px;
   overflow-y: auto;
